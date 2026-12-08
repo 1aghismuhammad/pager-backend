@@ -6,28 +6,43 @@
   <title>PAGER — Papan Antrean</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
-    
+
     :root {
-      --primary: #1E60EC;
-      --yellow: #FFCC00;
-      --green: #10B981;
-      --green-bg: #D2F8D2;
-      --red: #DC2626;
-      --coral: #EF4444;
       --canvas: #F4F4F0;
       --card: #FFFFFF;
+      --surface-muted: #F8FAFC;
       --border: #000000;
+      --border-subtle: #CBD5E1;
+      --primary: #1E60EC;
+      --primary-hover: #174EC2;
+      --yellow: #FFCC00;
+      --green-solid: #047857;
+      --green-bg: #D2F8D2;
+      --green-text: #064E3B;
+      --red: #B91C1C;
+      --red-bg: #FEE2E2;
       --text: #0F172A;
-      --text-light: #64748B;
+      --text-muted: #475569;
     }
-    
+
+    ::selection {
+      background: var(--yellow);
+      color: var(--text);
+    }
+
+    :focus-visible {
+      outline: 3px solid var(--primary);
+      outline-offset: 2px;
+    }
+
     body {
-      font-family: 'Inter', 'Plus Jakarta Sans', -apple-system, sans-serif;
+      font-family: 'Inter', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
       background: var(--canvas);
       color: var(--text);
       line-height: 1.5;
+      min-height: 100vh;
     }
-    
+
     /* Top Bar */
     .top-bar {
       background: var(--card);
@@ -36,624 +51,825 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 24px;
+      gap: 16px;
+      flex-wrap: wrap;
     }
-    
+
+    .top-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
     .brand {
-      font-weight: 800;
-      font-size: 11px;
-      letter-spacing: 0.5px;
+      font-weight: 900;
+      font-size: 15px;
+      letter-spacing: 0.08em;
       text-transform: uppercase;
-      color: var(--border);
+      color: var(--text);
     }
-    
-    .store-btn {
-      padding: 8px 16px;
-      background: var(--card);
+
+    .store-pill {
+      padding: 6px 12px;
+      background: var(--canvas);
       border: 2px solid var(--border);
       border-radius: 6px;
-      font-weight: 700;
+      font-weight: 800;
       font-size: 13px;
-      cursor: pointer;
-      box-shadow: 2px 2px 0 var(--border);
+      color: var(--text);
     }
-    
+
     .tabs {
       display: flex;
       gap: 8px;
       flex: 1;
-      max-width: 600px;
+      max-width: 520px;
     }
-    
+
     .tab {
-      padding: 10px 20px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 18px;
+      min-height: 42px;
       background: var(--card);
       border: 2px solid var(--border);
       border-radius: 8px;
-      font-weight: 600;
+      font-weight: 700;
       font-size: 14px;
-      cursor: pointer;
-      transition: all 0.15s;
+      color: var(--text);
+      text-decoration: none;
+      transition: background-color 0.15s, transform 0.1s;
     }
-    
+
+    .tab:hover:not(.active) {
+      background: var(--surface-muted);
+    }
+
     .tab.active {
       background: var(--primary);
-      color: white;
-      box-shadow: 2px 2px 0 var(--border);
+      color: #FFFFFF;
+      box-shadow: 3px 3px 0 var(--border);
     }
-    
+
     .status-bar {
       display: flex;
       align-items: center;
-      gap: 16px;
+      gap: 10px;
       font-size: 13px;
-      font-weight: 500;
+      font-weight: 700;
     }
-    
-    .status-pill {
-      display: flex;
+
+    .sse-pill {
+      display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 6px 12px;
-      background: var(--card);
-      border: 1.5px solid var(--border);
-      border-radius: 20px;
-    }
-    
-    .status-pill .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--green);
-    }
-    
-    .avatar {
-      width: 32px;
-      height: 32px;
-      border-radius: 8px;
-      background: var(--primary);
-      border: 2px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: white;
+      padding: 4px 6px;
+      color: var(--text-muted);
+      font-size: 12px;
       font-weight: 700;
-      font-size: 14px;
     }
-    
+
+    .sse-pill.reconnecting {
+      padding: 5px 10px;
+      background: var(--red-bg);
+      color: var(--red);
+      border: 1px solid var(--red);
+      border-radius: 6px;
+    }
+
+    .sse-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green-solid);
+    }
+
+    .sse-pill.reconnecting .sse-dot {
+      background: currentColor;
+    }
+
+    .clock-pill {
+      padding: 6px 12px;
+      background: var(--canvas);
+      border: 2px solid var(--border);
+      border-radius: 6px;
+      font-family: 'JetBrains Mono', 'Chivo Mono', monospace;
+      font-variant-numeric: tabular-nums;
+      font-weight: 800;
+      font-size: 13px;
+      color: var(--text);
+    }
+
     /* Main */
     .main-container {
       padding: 20px;
+      padding-bottom: 92px;
+      max-width: 1520px;
+      margin: 0 auto;
     }
-    
+
+    .inline-error {
+      display: none;
+      margin-bottom: 16px;
+      padding: 12px 14px;
+      background: var(--red-bg);
+      color: var(--red);
+      border: 1px solid var(--red);
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .inline-error.show {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
     /* KPI Cards */
     .kpi-grid {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(3, 1fr);
       gap: 16px;
-      margin-bottom: 24px;
+      margin-bottom: 20px;
     }
-    
+
     .kpi-card {
       background: var(--card);
       border: 2px solid var(--border);
       border-radius: 12px;
-      padding: 20px;
+      padding: 18px 20px;
       box-shadow: 3px 3px 0 var(--border);
     }
-    
+
     .kpi-header {
       display: flex;
       align-items: center;
       gap: 8px;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
       font-size: 13px;
-      font-weight: 600;
-      color: var(--text-light);
+      font-weight: 700;
+      color: var(--text-muted);
     }
-    
+
     .kpi-dot {
       width: 10px;
       height: 10px;
       border-radius: 50%;
+      border: 1px solid var(--border);
     }
-    
+
     .kpi-value {
       font-size: 32px;
       font-weight: 900;
       font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+      line-height: 1.1;
     }
-    
+
     .kpi-label {
       font-size: 12px;
-      color: var(--text-light);
-      margin-top: 4px;
+      color: var(--text-muted);
+      margin-top: 6px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
     }
-    
+
     /* Filter Bar */
     .filter-bar {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 20px;
+      margin-bottom: 18px;
+      gap: 12px;
+      flex-wrap: wrap;
     }
-    
+
     .filter-tabs {
       display: flex;
       gap: 8px;
+      flex-wrap: wrap;
     }
-    
+
     .filter-tab {
-      padding: 10px 20px;
+      padding: 9px 16px;
+      min-height: 42px;
       background: var(--card);
-      border: 2px solid var(--border);
+      border: 1px solid var(--border-subtle);
       border-radius: 8px;
-      font-weight: 600;
-      font-size: 14px;
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--text);
+      font-family: inherit;
       cursor: pointer;
-      transition: all 0.15s;
+      font-variant-numeric: tabular-nums;
+      transition: background-color 0.15s, border-color 0.15s;
     }
-    
+
+    .filter-tab:hover:not(.active) {
+      border-color: var(--border);
+    }
+
     .filter-tab.active {
       background: var(--primary);
-      color: white;
-      box-shadow: 2px 2px 0 var(--border);
-    }
-    
-    .filter-actions {
-      display: flex;
-      gap: 12px;
-    }
-    
-    .action-btn {
-      padding: 10px 16px;
-      background: var(--card);
+      color: #FFFFFF;
       border: 2px solid var(--border);
-      border-radius: 8px;
-      font-weight: 600;
-      font-size: 13px;
-      cursor: pointer;
       box-shadow: 2px 2px 0 var(--border);
     }
-    
-    .action-btn.yellow {
-      background: var(--yellow);
-    }
-    
+
     /* Queue Grid */
     .queue-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 20px;
+      gap: 18px;
     }
-    
+
+    .queue-empty {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 56px 20px;
+      background: var(--card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      color: var(--text-muted);
+      font-size: 14px;
+      font-weight: 600;
+    }
+
     .queue-card {
       background: var(--card);
       border: 2px solid var(--border);
       border-radius: 12px;
-      padding: 20px;
+      padding: 18px;
       box-shadow: 3px 3px 0 var(--border);
-      position: relative;
+      display: flex;
+      flex-direction: column;
     }
-    
+
     .queue-card.ready {
       background: var(--green-bg);
     }
-    
-    .queue-card.delayed {
-      border-top: 4px solid var(--red);
+
+    .queue-card.delayed:not(.ready) {
+      border-top: 5px solid var(--red);
     }
-    
-    .queue-card.fresh {
-      border-top: 4px solid var(--primary);
+
+    .queue-card.fresh:not(.ready) {
+      border-top: 5px solid var(--primary);
     }
-    
-    .queue-card.warning {
-      border-top: 4px solid var(--yellow);
+
+    .queue-card.warning:not(.ready) {
+      border-top: 5px solid var(--yellow);
     }
-    
+
+    .queue-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 6px;
+    }
+
     .queue-num {
-      font-size: 42px;
+      font-size: 40px;
       font-weight: 900;
+      line-height: 1;
       font-family: 'JetBrains Mono', monospace;
-      margin-bottom: 8px;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
     }
-    
+
+    .ticket-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 6px 10px;
+      min-height: 34px;
+      background: var(--surface-muted);
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+      text-decoration: none;
+    }
+
+    .ticket-link:hover {
+      border-color: var(--border);
+    }
+
     .queue-customer {
       font-weight: 700;
-      font-size: 16px;
-      margin-bottom: 4px;
+      font-size: 15px;
+      margin-bottom: 8px;
+      color: var(--text);
     }
-    
+
     .queue-meta {
       display: flex;
-      gap: 8px;
-      margin-bottom: 12px;
+      gap: 6px;
+      margin-bottom: 10px;
       flex-wrap: wrap;
     }
-    
+
     .queue-badge {
-      padding: 4px 10px;
-      border: 1.5px solid var(--border);
-      border-radius: 12px;
+      padding: 3px 9px;
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
       font-size: 11px;
       font-weight: 700;
       text-transform: uppercase;
+      letter-spacing: 0.03em;
     }
-    
+
     .badge-preparing {
       background: #FEF3C7;
-      color: #92400E;
+      color: #78350F;
+      border-color: #F59E0B;
     }
-    
+
     .badge-ready {
-      background: var(--green-bg);
-      color: #065F46;
+      background: var(--green-solid);
+      color: #FFFFFF;
+      border-color: var(--green-solid);
     }
-    
+
     .badge-dine {
       background: #DBEAFE;
-      color: #1E40AF;
+      color: #1E3A8A;
+      border-color: #93C5FD;
     }
-    
+
     .badge-take {
       background: #FCE7F3;
-      color: #9F1239;
+      color: #831843;
+      border-color: #F9A8D4;
     }
-    
+
+    .badge-called {
+      background: var(--green-solid);
+      color: #FFFFFF;
+      border-color: var(--green-solid);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .badge-called.urgent {
+      background: var(--red);
+      border-color: var(--red);
+    }
+
     .queue-time {
       font-size: 12px;
-      color: var(--text-light);
+      color: var(--text-muted);
       margin-bottom: 12px;
       font-weight: 600;
+      font-variant-numeric: tabular-nums;
     }
-    
+
+    .queue-time.delayed {
+      color: var(--red);
+      font-weight: 700;
+    }
+
     .queue-items {
-      margin-bottom: 16px;
-      padding: 12px;
-      background: #F8FAFC;
-      border: 1.5px solid var(--border);
+      margin-bottom: 14px;
+      padding: 10px 12px;
+      background: var(--surface-muted);
+      border: 1px solid var(--border-subtle);
       border-radius: 8px;
+      flex: 1;
     }
-    
+
     .queue-item {
       font-size: 13px;
       font-weight: 600;
       margin-bottom: 4px;
+      color: var(--text);
     }
-    
+
+    .queue-item:last-child {
+      margin-bottom: 0;
+    }
+
     .queue-note {
-      font-size: 11px;
-      color: var(--text-light);
-      font-style: italic;
-      margin-left: 16px;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-left: 14px;
+      font-weight: 500;
     }
-    
+
     .queue-total {
       font-size: 14px;
-      font-weight: 700;
-      margin-bottom: 16px;
-      font-family: monospace;
+      font-weight: 800;
+      margin-bottom: 14px;
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
     }
-    
+
     .queue-actions {
       display: flex;
       gap: 8px;
     }
-    
-    .btn-call {
+
+    .btn-call,
+    .btn-recall,
+    .btn-complete {
       flex: 1;
-      padding: 12px;
-      background: var(--primary);
-      color: white;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 10px 12px;
       border: 2px solid var(--border);
       border-radius: 8px;
       font-weight: 700;
-      font-size: 14px;
+      font-size: 13px;
+      font-family: inherit;
       cursor: pointer;
       box-shadow: 2px 2px 0 var(--border);
     }
-    
-    .btn-call:active {
+
+    .btn-call {
+      background: var(--primary);
+      color: #FFFFFF;
+    }
+
+    .btn-call:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-recall {
+      background: var(--yellow);
+      color: var(--text);
+    }
+
+    .btn-recall.urgent {
+      background: var(--red);
+      color: #FFFFFF;
+    }
+
+    .btn-complete {
+      background: var(--green-solid);
+      color: #FFFFFF;
+    }
+
+    .btn-call:active,
+    .btn-recall:active,
+    .btn-complete:active {
       transform: translate(2px, 2px);
       box-shadow: none;
     }
-    
-    .btn-recall {
-      flex: 1;
-      padding: 12px;
-      background: var(--yellow);
-      color: var(--border);
-      border: 2px solid var(--border);
-      border-radius: 8px;
-      font-weight: 700;
-      font-size: 14px;
-      cursor: pointer;
-      box-shadow: 2px 2px 0 var(--border);
-    }
-    
-    .btn-recall.urgent {
-      background: var(--coral);
-      color: white;
-    }
-    
-    .btn-complete {
-      flex: 1;
-      padding: 12px;
-      background: var(--green);
-      color: white;
-      border: 2px solid var(--border);
-      border-radius: 8px;
-      font-weight: 700;
-      font-size: 14px;
-      cursor: pointer;
-      box-shadow: 2px 2px 0 var(--border);
-    }
-    
+
     /* Modal */
     .modal {
       position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      background: rgba(0,0,0,0.6);
+      inset: 0;
+      background: rgba(15, 23, 42, 0.65);
       display: none;
       align-items: center;
       justify-content: center;
+      padding: 16px;
       z-index: 1000;
     }
-    
+
     .modal.show { display: flex; }
-    
+
     .modal-content {
       background: var(--card);
       border: 3px solid var(--border);
       border-radius: 12px;
-      padding: 32px;
-      max-width: 500px;
-      width: 90%;
+      padding: 24px;
+      max-width: 460px;
+      width: 100%;
       box-shadow: 6px 6px 0 var(--border);
     }
-    
+
     .modal-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 20px;
+      margin-bottom: 14px;
     }
-    
+
     .modal-title {
-      font-size: 16px;
-      font-weight: 700;
+      font-size: 15px;
+      font-weight: 800;
       text-transform: uppercase;
-      color: var(--text-light);
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
     }
-    
+
     .modal-close {
-      width: 32px;
-      height: 32px;
-      border: 2px solid var(--border);
-      border-radius: 6px;
-      background: var(--card);
+      width: 40px;
+      height: 40px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      background: var(--surface-muted);
+      color: var(--text);
       cursor: pointer;
-      font-weight: 700;
     }
-    
+
+    .modal-close:hover {
+      border-color: var(--border);
+    }
+
     .modal-queue-num {
-      font-size: 72px;
+      font-size: 64px;
       font-weight: 900;
+      line-height: 1;
       font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
       text-align: center;
-      margin: 20px 0;
+      margin: 10px 0 8px;
+      color: var(--text);
     }
-    
+
     .modal-customer {
       text-align: center;
-      font-size: 18px;
+      font-size: 16px;
       font-weight: 700;
-      margin-bottom: 24px;
+      margin-bottom: 18px;
+      color: var(--text);
     }
-    
+
     .modal-checklist {
-      background: #F8FAFC;
-      border: 2px solid var(--border);
+      background: var(--surface-muted);
+      border: 1px solid var(--border-subtle);
       border-radius: 8px;
-      padding: 16px;
-      margin-bottom: 20px;
+      padding: 14px;
+      margin-bottom: 14px;
     }
-    
+
     .checklist-title {
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 700;
       text-transform: uppercase;
-      color: var(--text-light);
-      margin-bottom: 12px;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      margin-bottom: 8px;
     }
-    
+
     .modal-notice {
       background: #EFF6FF;
-      border: 2px solid var(--primary);
+      border: 1px solid #93C5FD;
       border-radius: 8px;
-      padding: 16px;
+      padding: 12px 14px;
       font-size: 13px;
-      line-height: 1.6;
-      margin-bottom: 24px;
+      line-height: 1.5;
+      color: var(--text);
+      margin-bottom: 18px;
     }
-    
+
     .modal-actions {
       display: flex;
-      gap: 12px;
+      gap: 10px;
     }
-    
+
     .modal-btn {
       flex: 1;
-      padding: 14px;
+      min-height: 44px;
+      padding: 12px 14px;
       border: 2px solid var(--border);
       border-radius: 8px;
+      background: var(--card);
+      color: var(--text);
       font-weight: 700;
+      font-size: 14px;
+      font-family: inherit;
       cursor: pointer;
       box-shadow: 2px 2px 0 var(--border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
     }
-    
+
     .modal-btn.primary {
       background: var(--primary);
-      color: white;
+      color: #FFFFFF;
     }
-    
+
+    .modal-btn:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
     /* Bottom Bar */
     .bottom-bar {
       background: var(--card);
       border-top: 3px solid var(--border);
-      padding: 16px 20px;
+      padding: 12px 20px;
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 12px;
       position: fixed;
       bottom: 0;
       left: 0;
       right: 0;
+      z-index: 800;
     }
-    
+
     .relay-status {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
       font-size: 13px;
       font-weight: 600;
+      color: var(--text-muted);
+      flex-wrap: wrap;
     }
-    
-    .ws-badge {
-      padding: 6px 12px;
-      background: var(--green-bg);
-      border: 1.5px solid var(--border);
-      border-radius: 16px;
-      font-family: monospace;
-      font-size: 12px;
-    }
-    
+
     .test-btn {
-      padding: 8px 16px;
+      min-height: 40px;
+      padding: 8px 14px;
       background: var(--card);
+      color: var(--text);
       border: 2px solid var(--border);
       border-radius: 8px;
-      font-weight: 600;
+      font-weight: 700;
+      font-size: 13px;
+      font-family: inherit;
       cursor: pointer;
       box-shadow: 2px 2px 0 var(--border);
+      white-space: nowrap;
+    }
+
+    @media (max-width: 1024px) {
+      .queue-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 640px) {
+      .top-bar {
+        padding: 12px 14px;
+        gap: 10px;
+      }
+
+      .tabs {
+        order: 3;
+        flex-basis: 100%;
+        max-width: none;
+      }
+
+      .tab {
+        flex: 1;
+        min-height: 44px;
+        padding: 10px 12px;
+        font-size: 13px;
+      }
+
+      .main-container {
+        padding: 14px;
+        padding-bottom: 84px;
+      }
+
+      .kpi-grid,
+      .queue-grid {
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+
+      .filter-tab,
+      .test-btn,
+      .ticket-link {
+        min-height: 44px;
+      }
+
+      .bottom-bar {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 14px;
+        gap: 10px;
+      }
+
+      .relay-status {
+        font-size: 12px;
+      }
+
+      .modal-actions {
+        flex-direction: column;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition: none !important;
+        animation: none !important;
+      }
     }
   </style>
 </head>
 <body>
   <!-- Top Bar -->
-  <div class="top-bar">
-    <div class="brand">PAGER POS & PAGER DIGITAL</div>
-    <button class="store-btn">☕ KEDAI KOPI AKSIVA</button>
-    <div class="tabs">
-      <div class="tab" onclick="window.location.href='/pos'">Kasir & Katalog (POS)</div>
-      <div class="tab active" onclick="window.location.href='/queue'">Papan Antrean</div>
+  <header class="top-bar">
+    <div class="top-left">
+      <div class="brand">PAGER</div>
+      <div class="store-pill" id="store-name">Kedai Kopi Aksiva</div>
     </div>
+    <nav class="tabs" aria-label="Navigasi utama">
+      <a class="tab" href="/pos">Kasir &amp; Katalog</a>
+      <a class="tab active" href="/queue" aria-current="page">Papan Antrean</a>
+    </nav>
     <div class="status-bar">
-      <div class="status-pill">
-        <span class="dot"></span>
-        <span>Printer Thermal: Ready [58mm]</span>
+      <div class="sse-pill" id="sse-top-status">
+        <span class="sse-dot" aria-hidden="true"></span>
+        <span>Menghubungkan...</span>
       </div>
-      <div class="status-pill">Kasir: <strong>Budi</strong></div>
-      <div class="status-pill" id="clock">14:32</div>
-      <div class="avatar">B</div>
+      <div class="clock-pill" id="clock" aria-label="Waktu saat ini">--:--</div>
     </div>
-  </div>
+  </header>
 
   <!-- Main -->
-  <div class="main-container">
-    <!-- KPI Cards -->
-    <div class="kpi-grid">
+  <main class="main-container">
+    <div id="queue-error" class="inline-error" role="alert"></div>
+
+    <!-- KPI Cards (Real Data) -->
+    <section class="kpi-grid" aria-label="Ringkasan antrean">
       <div class="kpi-card">
         <div class="kpi-header">
-          <span class="kpi-dot" style="background: var(--yellow);"></span>
+          <span class="kpi-dot" style="background: var(--yellow);" aria-hidden="true"></span>
           <span>Antrean Dapur</span>
         </div>
         <div class="kpi-value" id="kpi-preparing">00</div>
-        <div class="kpi-label">Tiket</div>
+        <div class="kpi-label">Tiket sedang disiapkan</div>
       </div>
-      
+
       <div class="kpi-card">
         <div class="kpi-header">
-          <span class="kpi-dot" style="background: var(--green);"></span>
-          <span>Siap Diserahkan</span>
+          <span class="kpi-dot" style="background: var(--green-solid);" aria-hidden="true"></span>
+          <span>Siap Diambil</span>
         </div>
         <div class="kpi-value" id="kpi-ready">00</div>
-        <div class="kpi-label">Tiket</div>
+        <div class="kpi-label">Menunggu diambil pelanggan</div>
       </div>
-      
+
       <div class="kpi-card">
         <div class="kpi-header">
-          <span class="kpi-dot" style="background: var(--primary);"></span>
-          <span>Kecepatan Bar</span>
-        </div>
-        <div class="kpi-value" id="kpi-speed">0.0</div>
-        <div class="kpi-label" id="kpi-speed-label">Mnt • Sesuai SLA</div>
-      </div>
-      
-      <div class="kpi-card">
-        <div class="kpi-header">
-          <span class="kpi-dot" style="background: var(--text-light);"></span>
+          <span class="kpi-dot" style="background: var(--primary);" aria-hidden="true"></span>
           <span>Selesai Hari Ini</span>
         </div>
         <div class="kpi-value" id="kpi-completed">00</div>
-        <div class="kpi-label" id="kpi-revenue">Total IDR 0</div>
+        <div class="kpi-label" id="kpi-revenue">Total Rp 0</div>
       </div>
-    </div>
+    </section>
 
     <!-- Filter Bar -->
     <div class="filter-bar">
-      <div class="filter-tabs">
-        <div class="filter-tab active" data-filter="all">Semua Antrean <span id="count-all">(0)</span></div>
-        <div class="filter-tab" data-filter="preparing">Sedang Disiapkan <span id="count-preparing">(0)</span></div>
-        <div class="filter-tab" data-filter="ready">Siap Diambil <span id="count-ready">(0)</span></div>
-      </div>
-      <div class="filter-actions">
-        <button class="action-btn">Tampilkan QR di Tablet</button>
-        <button class="action-btn yellow">Cetak Ulang Tiket</button>
+      <div class="filter-tabs" role="group" aria-label="Filter status antrean">
+        <button type="button" class="filter-tab active" data-filter="all">Semua <span id="count-all">(0)</span></button>
+        <button type="button" class="filter-tab" data-filter="preparing">Disiapkan <span id="count-preparing">(0)</span></button>
+        <button type="button" class="filter-tab" data-filter="ready">Siap Diambil <span id="count-ready">(0)</span></button>
       </div>
     </div>
 
     <!-- Queue Grid -->
-    <div class="queue-grid" id="queue-grid">
-      <!-- Cards generated by JS -->
-    </div>
-  </div>
+    <section class="queue-grid" id="queue-grid" aria-label="Daftar antrean aktif"></section>
+  </main>
 
   <!-- Bottom Bar -->
-  <div class="bottom-bar">
+  <footer class="bottom-bar">
     <div class="relay-status">
-      <span>Sistem Web Audio Chime & Pager Relay Aktif</span>
-      <span class="ws-badge">🟢 WebSocket Live: <span id="ws-latency">--</span>ms</span>
+      <span>Bel otomatis berbunyi saat memanggil antrean</span>
     </div>
-    <button class="test-btn" onclick="testChime()">Uji Suara Bell</button>
-  </div>
+    <button type="button" class="test-btn" onclick="testChime()">Uji Suara Bel</button>
+  </footer>
 
   <!-- Call Confirmation Modal -->
-  <div class="modal" id="call-modal">
+  <div class="modal" id="call-modal" role="dialog" aria-modal="true" aria-labelledby="call-modal-title">
     <div class="modal-content">
       <div class="modal-header">
-        <div class="modal-title">⚠ Konfirmasi Panggilan Pelanggan</div>
-        <button class="modal-close" onclick="closeModal()">✕</button>
+        <div class="modal-title" id="call-modal-title">Konfirmasi Panggilan Pelanggan</div>
+        <button type="button" class="modal-close" onclick="closeModal()" aria-label="Tutup dialog">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
       </div>
-      <div class="modal-queue-num" id="modal-queue-num">A023</div>
-      <div class="modal-customer" id="modal-customer">Pemesanan: Pelanggan</div>
+      <div class="modal-queue-num" id="modal-queue-num">A001</div>
+      <div class="modal-customer" id="modal-customer">Pemesan: Pelanggan</div>
       <div class="modal-checklist">
-        <div class="checklist-title">Verifikasi Fisik Produk Siap</div>
-        <div id="modal-items" style="font-size:13px; line-height:1.8;"></div>
-        <div style="margin-top:12px; font-size:12px; color: var(--text-light);">
-          ⏱ Durasi pembuatan saat ini: <span id="modal-duration">--</span>
+        <div class="checklist-title">Verifikasi Item Siap Diserahkan</div>
+        <div id="modal-items" style="font-size:13px; line-height:1.7;"></div>
+        <div style="margin-top:10px; font-size:12px; color: var(--text-muted); font-variant-numeric: tabular-nums;">
+          Durasi tunggu: <span id="modal-duration">--</span>
         </div>
       </div>
       <div class="modal-notice">
-        Menekan tombol <strong>Panggil Pelanggan</strong> akan langsung mengaktifkan nada dering counter, menyalakan getaran di ponsel pelanggan, dan memperbarui status tiket menjadi <strong>SIAP DIAMBIL</strong>.
+        Menekan <strong>Panggil Sekarang</strong> akan membunyikan bel di HP pelanggan dan mengubah status tiket menjadi <strong>Siap Diambil</strong>.
       </div>
       <div class="modal-actions">
-        <button class="modal-btn" onclick="closeModal()">✕ Batal / Belum Siap</button>
-        <button class="modal-btn primary" onclick="confirmCall()">📢 YA, PANGGIL SEKARANG!</button>
+        <button type="button" class="modal-btn" onclick="closeModal()">Batal</button>
+        <button type="button" class="modal-btn primary" id="confirm-call-btn" onclick="confirmCall()">Panggil Sekarang</button>
       </div>
     </div>
   </div>
@@ -663,143 +879,251 @@
     let activeFilter = 'all';
     let pendingTicketId = null;
     let eventSource = null;
-    
+    let summaryData = { totalOrders: 0, totalRevenue: 0 };
+    let chimeAudioCtx = null;
+
+    function formatRupiah(amount) {
+      return 'Rp ' + Number(amount || 0).toLocaleString('id-ID');
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showQueueError(msg) {
+      const el = document.getElementById('queue-error');
+      if (!msg) {
+        el.textContent = '';
+        el.classList.remove('show');
+        return;
+      }
+      el.innerHTML = `<span>${escapeHtml(msg)}</span>`;
+      el.classList.add('show');
+    }
+
+    function setSseUi(connected) {
+      const topPill = document.getElementById('sse-top-status');
+      if (connected) {
+        topPill.classList.remove('reconnecting');
+        topPill.querySelector('span:last-child').textContent = 'Live';
+      } else {
+        topPill.classList.add('reconnecting');
+        topPill.querySelector('span:last-child').textContent = 'Menghubungkan...';
+      }
+    }
+
     // Clock
     function updateClock() {
       const now = new Date();
-      document.getElementById('clock').textContent = now.toLocaleTimeString('id-ID', {hour: '2-digit', minute:'2-digit'});
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      document.getElementById('clock').textContent = `${hh}:${mm}`;
     }
     setInterval(updateClock, 1000);
     updateClock();
-    
+
+    // Load outlet name
+    async function loadConfig() {
+      try {
+        const res = await fetch('/api/v1/config');
+        if (res.ok) {
+          const cfg = await res.json();
+          if (cfg && cfg.outletName) {
+            document.getElementById('store-name').textContent = cfg.outletName;
+          }
+        }
+      } catch (_) {}
+    }
+
     // SSE connection
     function connectSSE() {
+      if (eventSource) {
+        try { eventSource.close(); } catch (_) {}
+      }
+
       eventSource = new EventSource('/api/v1/staff/stream');
-      const startTime = Date.now();
-      
-      eventSource.addEventListener('ticket_update', (e) => {
-        const latency = Date.now() - startTime;
-        document.getElementById('ws-latency').textContent = latency < 100 ? latency : '--';
+
+      eventSource.onopen = () => {
+        setSseUi(true);
+      };
+
+      const refreshAll = () => {
+        setSseUi(true);
         fetchQueue();
-      });
-      
-      eventSource.addEventListener('order_created', () => {
-        fetchQueue();
-      });
-      
-      eventSource.onerror = () => {
-        document.getElementById('ws-latency').textContent = '⚠️';
-        setTimeout(() => {
-          if (eventSource.readyState === EventSource.CLOSED) {
-            connectSSE();
+        fetchSummary();
+      };
+
+      eventSource.addEventListener('staff_sync', (e) => {
+        setSseUi(true);
+        try {
+          const data = JSON.parse(e.data);
+          if (Array.isArray(data.activeTickets)) {
+            tickets = data.activeTickets;
+            renderQueue();
+            updateKPI();
           }
-        }, 3000);
+        } catch (_) {
+          fetchQueue();
+        }
+        fetchSummary();
+      });
+
+      eventSource.addEventListener('ticket_updated', refreshAll);
+      eventSource.addEventListener('ticket_update', refreshAll);
+      eventSource.addEventListener('order_created', refreshAll);
+
+      eventSource.onerror = () => {
+        setSseUi(false);
+        if (eventSource && eventSource.readyState === EventSource.CLOSED) {
+          setTimeout(connectSSE, 3000);
+        }
       };
     }
-    
-    // Fetch queue
-    async function fetchQueue() {
-      const res = await fetch('/api/v1/queue/active');
-      if (!res.ok) return;
-      const data = await res.json();
-      tickets = data.activeTickets || [];
-      renderQueue();
-      updateKPI();
+
+    async function fetchSummary() {
+      try {
+        const today = new Date().toISOString().slice(0, 10);
+        const res = await fetch(`/api/v1/reports/summary?date=${encodeURIComponent(today)}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        summaryData = {
+          totalOrders: Number(data.totalOrders || 0),
+          totalRevenue: Number(data.totalRevenue || 0)
+        };
+        updateKPI();
+      } catch (_) {}
     }
-    
-    // Update KPI
+
+    async function fetchQueue() {
+      try {
+        const res = await fetch('/api/v1/queue/active');
+        if (!res.ok) throw new Error('Gagal memuat daftar antrean.');
+        const data = await res.json();
+        tickets = Array.isArray(data.activeTickets) ? data.activeTickets : [];
+        showQueueError('');
+        renderQueue();
+        updateKPI();
+      } catch (err) {
+        showQueueError(err.message || 'Gagal memuat antrean aktif.');
+      }
+    }
+
     function updateKPI() {
       const preparing = tickets.filter(t => t.status === 'preparing').length;
       const ready = tickets.filter(t => t.status === 'ready').length;
-      
+      const today = new Date().toISOString().slice(0, 10);
+      const activeToday = tickets.filter(t => String(t.createdAt || '').slice(0, 10) === today).length;
+      const completedToday = Math.max(0, summaryData.totalOrders - activeToday);
+
       document.getElementById('kpi-preparing').textContent = String(preparing).padStart(2, '0');
       document.getElementById('kpi-ready').textContent = String(ready).padStart(2, '0');
-      
+      document.getElementById('kpi-completed').textContent = String(completedToday).padStart(2, '0');
+      document.getElementById('kpi-revenue').textContent = `Total ${formatRupiah(summaryData.totalRevenue)}`;
+
       document.getElementById('count-all').textContent = `(${tickets.length})`;
       document.getElementById('count-preparing').textContent = `(${preparing})`;
       document.getElementById('count-ready').textContent = `(${ready})`;
-      
-      // Calculate avg speed (mock for now)
-      const avgSpeed = tickets.length > 0 ? 6.4 : 0;
-      document.getElementById('kpi-speed').textContent = avgSpeed.toFixed(1);
     }
-    
-    // Render queue
+
     function renderQueue() {
       const grid = document.getElementById('queue-grid');
       let filtered = tickets;
       if (activeFilter === 'preparing') filtered = tickets.filter(t => t.status === 'preparing');
       if (activeFilter === 'ready') filtered = tickets.filter(t => t.status === 'ready');
-      
+
       if (filtered.length === 0) {
-        grid.innerHTML = '<div style="grid-column: 1/-1; text-align:center; padding:60px; color: var(--text-light);">Tidak ada antrean aktif.</div>';
+        grid.innerHTML = '<div class="queue-empty">Tidak ada antrean aktif.</div>';
         return;
       }
-      
+
       grid.innerHTML = filtered.map(ticket => {
-        const elapsed = Math.floor((Date.now() - new Date(ticket.createdAt)) / 60000);
+        const elapsed = Math.max(0, Math.floor((Date.now() - new Date(ticket.createdAt)) / 60000));
         const isDelayed = elapsed > 8;
         const isFresh = elapsed <= 1;
         const isWarning = elapsed > 3 && elapsed <= 8;
-        
+
         let cardClass = 'queue-card';
         if (ticket.status === 'ready') cardClass += ' ready';
         else if (isDelayed) cardClass += ' delayed';
         else if (isFresh) cardClass += ' fresh';
         else if (isWarning) cardClass += ' warning';
-        
-        const timeIcon = isDelayed ? '⚠️' : isFresh ? '🆕' : '🕒';
-        const timeText = `${timeIcon} ${elapsed} mnt lalu`;
-        
-        const statusBadge = ticket.status === 'preparing' 
-          ? '<span class="queue-badge badge-preparing">Sedang Disiapkan</span>'
-          : `<span class="queue-badge badge-ready">Siap di Pick-up Bar</span>`;
-        
+
+        const timeText = isDelayed ? `${elapsed} mnt lalu (Lama)` : `${elapsed} mnt lalu`;
+
+        const statusBadge = ticket.status === 'preparing'
+          ? '<span class="queue-badge badge-preparing">Disiapkan</span>'
+          : '<span class="queue-badge badge-ready">Siap Diambil</span>';
+
         const typeBadge = ticket.orderType === 'dine_in'
-          ? `<span class="queue-badge badge-dine">Dine-in${ticket.tableNo ? ' • Meja ' + ticket.tableNo : ''}</span>`
+          ? `<span class="queue-badge badge-dine">Dine In${ticket.tableNo ? ' · Meja ' + escapeHtml(ticket.tableNo) : ''}</span>`
           : '<span class="queue-badge badge-take">Takeaway</span>';
-        
-        const itemsHtml = ticket.items.map(item => {
-          const notes = item.notes ? `<div class="queue-note">${item.notes}</div>` : '';
-          return `<div class="queue-item">${item.quantity}x ${item.productName}${notes}</div>`;
-        }).join('');
-        
-        let actionsHtml = '';
-        if (ticket.status === 'preparing') {
-          actionsHtml = `<button class="btn-call" onclick="openCallModal('${ticket.ticketId}')">📢 PANGGIL SEKARANG</button>`;
-        } else {
-          const recallClass = ticket.callCount >= 2 ? 'btn-recall urgent' : 'btn-recall';
-          const recallText = ticket.callCount >= 2 ? `↺ RECALL (${ticket.callCount + 1}x)` : '↺ PANGGIL ULANG';
-          actionsHtml = `
-            <button class="${recallClass}" onclick="recall('${ticket.ticketId}')">${recallText}</button>
-            <button class="btn-complete" onclick="complete('${ticket.ticketId}')">✔ SERAHKAN</button>
-          `;
-        }
-        
-        const callBadge = ticket.callCount > 0 
-          ? `<span class="queue-badge" style="background: ${ticket.callCount >= 2 ? 'var(--coral)' : 'var(--green)'}; color: white;">
-               ${ticket.callCount >= 2 ? '🔔' : '✓'} Dipanggil ${ticket.callCount}x (${Math.floor((Date.now() - new Date(ticket.calledAt)) / 60000)} mnt)
+
+        const calledAgo = ticket.calledAt
+          ? Math.max(0, Math.floor((Date.now() - new Date(ticket.calledAt)) / 60000))
+          : 0;
+
+        const callBadge = ticket.callCount > 0
+          ? `<span class="queue-badge badge-called ${ticket.callCount >= 2 ? 'urgent' : ''}">
+               Dipanggil ${ticket.callCount}x (${calledAgo} mnt)
              </span>`
           : '';
-        
+
+        const itemsHtml = (ticket.items || []).map(item => {
+          const notes = item.notes ? `<div class="queue-note">${escapeHtml(item.notes)}</div>` : '';
+          return `<div class="queue-item">${Number(item.quantity || 1)}x ${escapeHtml(item.productName || item.name)}${notes}</div>`;
+        }).join('');
+
+        let actionsHtml = '';
+        if (ticket.status === 'preparing') {
+          actionsHtml = `
+            <button type="button" class="btn-call" onclick="openCallModal('${escapeHtml(ticket.ticketId)}')">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+              <span>Panggil Sekarang</span>
+            </button>
+          `;
+        } else {
+          const recallClass = ticket.callCount >= 2 ? 'btn-recall urgent' : 'btn-recall';
+          const recallText = ticket.callCount >= 2 ? `Recall (${ticket.callCount + 1}x)` : 'Panggil Ulang';
+          actionsHtml = `
+            <button type="button" class="${recallClass}" onclick="recall('${escapeHtml(ticket.ticketId)}')">${recallText}</button>
+            <button type="button" class="btn-complete" onclick="complete('${escapeHtml(ticket.ticketId)}')">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+              <span>Serahkan</span>
+            </button>
+          `;
+        }
+
         return `
-          <div class="${cardClass}">
-            <div class="queue-num">${ticket.queueNumber}</div>
-            <div class="queue-customer">${ticket.customerName || 'Pelanggan'}</div>
+          <article class="${cardClass}">
+            <div class="queue-top">
+              <div class="queue-num">${escapeHtml(ticket.queueNumber)}</div>
+              ${ticket.token ? `
+                <a class="ticket-link" href="/t/${encodeURIComponent(ticket.token)}" target="_blank" rel="noopener">
+                  <span>Tiket</span>
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>
+                </a>
+              ` : ''}
+            </div>
+            <div class="queue-customer">${escapeHtml(ticket.customerName || 'Pelanggan')}</div>
             <div class="queue-meta">
               ${statusBadge}
               ${typeBadge}
               ${callBadge}
             </div>
-            <div class="queue-time">${timeText}</div>
+            <div class="queue-time ${isDelayed && ticket.status !== 'ready' ? 'delayed' : ''}">${timeText}</div>
             <div class="queue-items">${itemsHtml}</div>
-            <div class="queue-total">Total: Rp ${ticket.totalAmount.toLocaleString()}</div>
+            <div class="queue-total">Total: ${formatRupiah(ticket.totalAmount)}</div>
             <div class="queue-actions">${actionsHtml}</div>
-          </div>
+          </article>
         `;
       }).join('');
     }
-    
+
     // Filter tabs
     document.querySelectorAll('.filter-tab').forEach(tab => {
       tab.addEventListener('click', () => {
@@ -809,82 +1133,124 @@
         renderQueue();
       });
     });
-    
-    // Open call modal
+
+    // Call confirmation modal
     function openCallModal(ticketId) {
       const ticket = tickets.find(t => t.ticketId === ticketId);
       if (!ticket) return;
-      
+
       pendingTicketId = ticketId;
       document.getElementById('modal-queue-num').textContent = ticket.queueNumber;
-      document.getElementById('modal-customer').textContent = `Pemesanan: ${ticket.customerName || 'Pelanggan'}`;
-      
-      const itemsHtml = ticket.items.map(item => 
-        `${item.quantity}x ${item.productName}${item.notes ? ' (' + item.notes + ')' : ''}`
-      ).join('<br>');
+      document.getElementById('modal-customer').textContent = `Pemesan: ${ticket.customerName || 'Pelanggan'}`;
+
+      const itemsHtml = (ticket.items || []).map(item =>
+        `<div>${Number(item.quantity || 1)}x ${escapeHtml(item.productName || item.name)}${item.notes ? ' (' + escapeHtml(item.notes) + ')' : ''}</div>`
+      ).join('');
       document.getElementById('modal-items').innerHTML = itemsHtml;
-      
-      const elapsed = Math.floor((Date.now() - new Date(ticket.createdAt)) / 60000);
+
+      const elapsed = Math.max(0, Math.floor((Date.now() - new Date(ticket.createdAt)) / 60000));
       document.getElementById('modal-duration').textContent = `${elapsed} menit lalu`;
-      
+
+      const confirmBtn = document.getElementById('confirm-call-btn');
+      confirmBtn.disabled = false;
+      confirmBtn.textContent = 'Panggil Sekarang';
+
       document.getElementById('call-modal').classList.add('show');
     }
-    
+
     function closeModal() {
       document.getElementById('call-modal').classList.remove('show');
       pendingTicketId = null;
     }
-    
+
+    document.getElementById('call-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'call-modal') closeModal();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeModal();
+    });
+
     async function confirmCall() {
       if (!pendingTicketId) return;
+      const confirmBtn = document.getElementById('confirm-call-btn');
+      confirmBtn.disabled = true;
+      confirmBtn.textContent = 'Memanggil...';
+
       testChime();
-      const res = await fetch(`/api/v1/queue/${pendingTicketId}/call`, { method: 'POST' });
-      if (res.ok) {
+      try {
+        const res = await fetch(`/api/v1/queue/${encodeURIComponent(pendingTicketId)}/call`, { method: 'POST' });
+        if (!res.ok) throw new Error('Gagal memanggil antrean.');
         closeModal();
+        showQueueError('');
         fetchQueue();
-      } else {
-        alert('Gagal memanggil antrean');
+        fetchSummary();
+      } catch (err) {
+        showQueueError(err.message || 'Gagal memanggil antrean.');
+        confirmBtn.disabled = false;
+        confirmBtn.textContent = 'Panggil Sekarang';
       }
     }
-    
+
     async function recall(ticketId) {
       testChime();
-      const res = await fetch(`/api/v1/queue/${ticketId}/recall`, { method: 'POST' });
-      if (res.ok) fetchQueue();
-      else alert('Gagal memanggil ulang');
+      try {
+        const res = await fetch(`/api/v1/queue/${encodeURIComponent(ticketId)}/recall`, { method: 'POST' });
+        if (!res.ok) throw new Error('Gagal memanggil ulang antrean.');
+        showQueueError('');
+        fetchQueue();
+      } catch (err) {
+        showQueueError(err.message || 'Gagal memanggil ulang.');
+      }
     }
-    
+
     async function complete(ticketId) {
-      const res = await fetch(`/api/v1/queue/${ticketId}/complete`, { method: 'POST' });
-      if (res.ok) fetchQueue();
-      else alert('Gagal menyelesaikan pesanan');
+      try {
+        const res = await fetch(`/api/v1/queue/${encodeURIComponent(ticketId)}/complete`, { method: 'POST' });
+        if (!res.ok) throw new Error('Gagal menyelesaikan pesanan.');
+        showQueueError('');
+        fetchQueue();
+        fetchSummary();
+      } catch (err) {
+        showQueueError(err.message || 'Gagal menyelesaikan pesanan.');
+      }
     }
-    
+
     function testChime() {
-      const audio = new AudioContext();
-      const osc = audio.createOscillator();
-      const gain = audio.createGain();
-      osc.connect(gain);
-      gain.connect(audio.destination);
-      osc.frequency.value = 880;
-      gain.gain.value = 0.3;
-      osc.start();
-      osc.stop(audio.currentTime + 0.15);
-      setTimeout(() => {
-        const osc2 = audio.createOscillator();
-        const gain2 = audio.createGain();
-        osc2.connect(gain2);
-        gain2.connect(audio.destination);
-        osc2.frequency.value = 1046.5;
-        gain2.gain.value = 0.3;
-        osc2.start();
-        osc2.stop(audio.currentTime + 0.15);
-      }, 400);
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return;
+      if (!chimeAudioCtx) {
+        chimeAudioCtx = new AudioContextClass();
+      }
+      if (chimeAudioCtx.state === 'suspended') {
+        chimeAudioCtx.resume();
+      }
+
+      const now = chimeAudioCtx.currentTime;
+      const playNote = (freq, startOffset) => {
+        const osc = chimeAudioCtx.createOscillator();
+        const gain = chimeAudioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(chimeAudioCtx.destination);
+        osc.frequency.setValueAtTime(freq, now + startOffset);
+        gain.gain.setValueAtTime(0.25, now + startOffset);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + startOffset + 0.22);
+        osc.start(now + startOffset);
+        osc.stop(now + startOffset + 0.22);
+      };
+
+      playNote(880, 0);
+      playNote(1046.5, 0.25);
     }
-    
+
+    // Periodic refresh of wait-time labels
+    setInterval(renderQueue, 30000);
+
     // Init
+    loadConfig();
     connectSSE();
     fetchQueue();
+    fetchSummary();
   </script>
 </body>
 </html>

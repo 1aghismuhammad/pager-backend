@@ -2,33 +2,55 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Tiket Pesanan - Digital Pager</title>
   <style>
     :root {
-      --bg-cream: #F4F4F0;
-      --card-white: #FFFFFF;
-      --border-black: #000000;
-      --text-black: #0F172A;
-      --text-gray: #64748B;
-      --primary-blue: #1E60EC;
-      --primary-yellow: #FFCC00;
-      --green-ready: #10B981;
+      --canvas: #F4F4F0;
+      --card: #FFFFFF;
+      --surface-muted: #F8FAFC;
+      --border: #000000;
+      --border-subtle: #CBD5E1;
+      --text: #0F172A;
+      --text-muted: #475569;
+      --primary: #1E60EC;
+      --yellow: #FFCC00;
+      --yellow-soft: #FEF08A;
+      --green-solid: #047857;
+      --green-pulse: #065F46;
       --green-bg: #D2F8D2;
-      --red-alert: #DC2626;
+      --green-text: #064E3B;
+      --red: #991B1B;
+      --red-call: #DC2626;
+      --red-call-pulse: #B91C1C;
+      --red-bg: #FEE2E2;
     }
+
     * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    ::selection {
+      background: var(--yellow);
+      color: var(--text);
+    }
+
+    :focus-visible {
+      outline: 3px solid var(--primary);
+      outline-offset: 2px;
+    }
+
     body {
-      background-color: var(--bg-cream);
-      color: var(--text-black);
+      background-color: var(--canvas);
+      color: var(--text);
       min-height: 100vh;
       display: flex;
       flex-direction: column;
       align-items: center;
       padding: 16px;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
       -webkit-tap-highlight-color: transparent;
+      line-height: 1.45;
     }
+
     .container {
       width: 100%;
       max-width: 440px;
@@ -40,359 +62,501 @@
 
     /* Demo Simulator Switcher */
     .demo-bar {
-      background: #FFFFFF;
-      border: 2px solid var(--border-black);
-      box-shadow: 3px 3px 0 var(--border-black);
-      padding: 10px 14px;
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      box-shadow: 3px 3px 0 var(--border);
+      padding: 12px 14px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 10px;
     }
+
     .demo-bar-title {
-      font-size: 11px;
+      font-size: 12px;
       font-weight: 800;
       text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--text-gray);
+      letter-spacing: 0.04em;
+      color: var(--text);
       display: flex;
       justify-content: space-between;
       align-items: center;
     }
+
+    .demo-tag {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--primary);
+      background: #EFF6FF;
+      border: 1px solid #93C5FD;
+      padding: 2px 8px;
+      border-radius: 4px;
+    }
+
     .demo-actions {
       display: flex;
       gap: 6px;
     }
+
     .demo-btn {
       flex: 1;
+      min-height: 44px;
       padding: 8px 6px;
       font-size: 12px;
-      font-weight: 800;
-      border: 2px solid var(--border-black);
-      background: #FFFFFF;
-      color: var(--text-black);
+      font-weight: 700;
+      font-family: inherit;
+      border: 2px solid var(--border);
+      border-radius: 7px;
+      background: var(--card);
+      color: var(--text);
       cursor: pointer;
-      box-shadow: 2px 2px 0 var(--border-black);
-      transition: all 0.1s;
-    }
-    .demo-btn:active, .demo-btn.active {
-      transform: translate(1px, 1px);
-      box-shadow: 1px 1px 0 var(--border-black);
-      background: var(--primary-yellow);
+      box-shadow: 2px 2px 0 var(--border);
     }
 
-    /* Connection Status */
+    .demo-btn:active,
+    .demo-btn.active {
+      transform: translate(1px, 1px);
+      box-shadow: 1px 1px 0 var(--border);
+      background: var(--yellow);
+    }
+
+    /* Connection Status (only visible when disconnected / offline) */
     .connection-status {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
       text-align: center;
       font-size: 12px;
       padding: 8px 12px;
       background: var(--green-bg);
-      border: 2px solid var(--border-black);
-      color: var(--text-black);
+      border: 1px solid var(--green-solid);
+      border-radius: 8px;
+      color: var(--green-text);
       font-weight: 700;
       letter-spacing: 0.02em;
     }
-    .connection-status.offline {
-      background: #FFE5E5;
-      color: var(--red-alert);
-    }
-    .connection-status.demo {
-      background: #FFF3C4;
-      color: #7A5500;
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+      flex-shrink: 0;
     }
 
-    /* Ticket Card */
-    .ticket-card {
-      background: var(--card-white);
-      border: 3px solid var(--border-black);
-      box-shadow: 5px 5px 0 var(--border-black);
+    .connection-status.reconnecting,
+    .connection-status.demo {
+      background: #FEF3C7;
+      border-color: #D97706;
+      color: #78350F;
+    }
+
+    .connection-status.offline {
+      background: var(--red-bg);
+      border-color: var(--red);
+      color: var(--red);
+    }
+
+    /* Ticket Card & Error Card */
+    .ticket-card,
+    .error-card {
+      background: var(--card);
+      border: 3px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 5px 5px 0 var(--border);
       padding: 20px;
       display: flex;
       flex-direction: column;
       gap: 16px;
     }
 
-    /* Queue Number Box (Figma Yellow Box) */
-    .queue-number-box {
-      background: var(--primary-yellow);
-      border: 3px solid var(--border-black);
-      padding: 22px 14px;
+    .error-card {
       text-align: center;
-      box-shadow: inset 0 0 0 1px rgba(0,0,0,0.05);
+      padding: 28px 20px;
+      gap: 12px;
     }
+
+    .error-title {
+      font-size: 20px;
+      font-weight: 900;
+      color: var(--text);
+    }
+
+    .error-desc {
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+
+    .retry-btn {
+      margin-top: 6px;
+      min-height: 44px;
+      padding: 12px 18px;
+      background: var(--primary);
+      color: #FFFFFF;
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      font-weight: 800;
+      font-size: 14px;
+      font-family: inherit;
+      cursor: pointer;
+      box-shadow: 2px 2px 0 var(--border);
+    }
+
+    /* Queue Number Box */
+    .queue-number-box {
+      background: var(--yellow);
+      color: var(--text);
+      border: 3px solid var(--border);
+      border-radius: 8px;
+      padding: 20px 14px;
+      text-align: center;
+    }
+
+    .queue-number-box.preparing {
+      background: var(--yellow);
+      color: var(--text);
+    }
+
+    .queue-number-box.ready {
+      background: var(--red-call);
+      color: #FFFFFF;
+      animation: pulse-call 1s ease-in-out infinite;
+    }
+
+    .queue-number-box.ready.steady {
+      animation: none;
+      background: var(--red-call);
+      color: #FFFFFF;
+    }
+
+    .queue-number-box.completed {
+      background: var(--green-solid);
+      color: #FFFFFF;
+    }
+
     .queue-number {
       font-size: 64px;
       font-weight: 900;
-      color: var(--text-black);
+      color: inherit;
       line-height: 1;
       letter-spacing: -0.02em;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, monospace;
+      font-family: 'JetBrains Mono', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, monospace;
+      font-variant-numeric: tabular-nums;
     }
+
     .queue-subtitle {
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 800;
-      color: var(--text-black);
+      color: inherit;
       margin-top: 8px;
       text-transform: uppercase;
-      letter-spacing: 0.06em;
+      letter-spacing: 0.08em;
     }
 
     /* Status Bar */
     .status-bar {
-      background: var(--primary-blue);
-      border: 3px solid var(--border-black);
+      background: var(--yellow-soft);
+      border: 2px solid var(--border);
+      border-radius: 8px;
       padding: 12px 14px;
-      color: #FFFFFF;
+      color: var(--text);
       font-weight: 800;
       font-size: 15px;
       text-align: center;
-      letter-spacing: 0.02em;
+      letter-spacing: 0.01em;
     }
+
+    .status-bar.preparing {
+      background: var(--yellow-soft);
+      color: var(--text);
+    }
+
     .status-bar.ready {
-      background: var(--green-ready);
+      background: var(--red-call);
       color: #FFFFFF;
+      animation: pulse-call 1s ease-in-out infinite;
     }
-    .status-bar.completed {
-      background: var(--text-gray);
+
+    .status-bar.ready.steady {
+      animation: none;
+      background: var(--red-call);
       color: #FFFFFF;
     }
 
-    /* Ready Banner (Blinking Alert) */
-    .ready-banner {
-      background: var(--green-ready);
-      border: 3px solid var(--border-black);
-      box-shadow: 3px 3px 0 var(--border-black);
-      padding: 16px;
-      text-align: center;
+    .status-bar.completed {
+      background: var(--green-pulse);
       color: #FFFFFF;
-      font-size: 18px;
-      font-weight: 900;
-      letter-spacing: 0.03em;
-      animation: pulse-ready 1.4s infinite;
-      cursor: pointer;
     }
-    @keyframes pulse-ready {
-      0%, 100% { transform: scale(1); background: #10B981; }
-      50% { transform: scale(1.02); background: #059669; }
+
+    @keyframes pulse-call {
+      0%, 100% {
+        background: var(--red-call);
+        color: #FFFFFF;
+      }
+      50% {
+        background: var(--red-bg);
+        color: var(--red);
+      }
     }
 
     /* Order Items */
     .order-items {
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 8px;
     }
+
     .order-item {
-      background: var(--card-white);
-      border: 2px solid var(--border-black);
+      background: var(--surface-muted);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
       padding: 12px;
       display: flex;
       flex-direction: column;
       gap: 6px;
     }
+
     .item-header {
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
       gap: 8px;
     }
+
     .item-name {
       font-size: 15px;
-      font-weight: 800;
-      color: var(--text-black);
+      font-weight: 700;
+      color: var(--text);
     }
+
     .item-price {
-      font-size: 15px;
-      font-weight: 900;
-      color: var(--text-black);
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text);
       white-space: nowrap;
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
     }
+
     .item-unit {
       font-size: 12px;
-      color: var(--text-gray);
+      color: var(--text-muted);
       margin-top: 2px;
+      font-variant-numeric: tabular-nums;
     }
+
     .item-notes {
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
-      margin-top: 4px;
+      margin-top: 2px;
     }
+
     .note-tag {
       display: inline-block;
-      background: #F8FAFC;
-      border: 1px solid var(--border-black);
+      background: var(--card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 4px;
       padding: 2px 7px;
       font-size: 11px;
-      font-weight: 700;
-      font-family: monospace;
+      font-weight: 600;
+      color: var(--text-muted);
     }
 
     /* Total Section */
     .total-section {
-      border-top: 2px solid var(--border-black);
+      border-top: 2px solid var(--border);
       padding-top: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
     }
+
     .total-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
     }
+
     .total-label {
       font-size: 13px;
       font-weight: 800;
-      color: var(--text-black);
+      color: var(--text);
       text-transform: uppercase;
       letter-spacing: 0.05em;
     }
+
     .total-amount {
-      font-size: 26px;
+      background: var(--yellow);
+      border: 2px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 12px;
+      font-size: 20px;
       font-weight: 900;
-      color: var(--text-black);
+      color: var(--text);
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
     }
 
     /* Notification / Audio Button */
     .notification-btn {
-      background: var(--primary-yellow);
-      border: 3px solid var(--border-black);
-      box-shadow: 4px 4px 0 var(--border-black);
-      color: var(--text-black);
-      padding: 16px 20px;
-      font-size: 15px;
-      font-weight: 900;
+      width: 100%;
+      min-height: 48px;
+      background: var(--primary);
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      box-shadow: 3px 3px 0 var(--border);
+      color: #FFFFFF;
+      padding: 12px 16px;
+      font-size: 14px;
+      font-weight: 800;
+      font-family: inherit;
       text-align: center;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
       gap: 10px;
-      transition: all 0.1s;
       text-transform: uppercase;
       letter-spacing: 0.03em;
       user-select: none;
     }
+
     .notification-btn:active {
       transform: translate(2px, 2px);
-      box-shadow: 2px 2px 0 var(--border-black);
-    }
-    .notification-btn.active {
-      background: #FFFFFF;
-      color: var(--text-black);
-      border-color: var(--border-black);
-    }
-    .bell-icon {
-      font-size: 20px;
-      display: inline-block;
-      animation: bell-swing 2s infinite ease-in-out;
-    }
-    .notification-btn.active .bell-icon {
-      animation: none;
-    }
-    @keyframes bell-swing {
-      0%, 100% { transform: rotate(0); }
-      20% { transform: rotate(15deg); }
-      40% { transform: rotate(-15deg); }
-      60% { transform: rotate(10deg); }
-      80% { transform: rotate(-10deg); }
+      box-shadow: 1px 1px 0 var(--border);
     }
 
-    /* Audio visual indicator bar */
+    .notification-btn.active {
+      background: var(--card);
+      color: var(--text);
+    }
+
+    .notification-btn.ack-btn {
+      background: var(--text);
+      color: #FFFFFF;
+    }
+
+    .notification-btn.ack-done {
+      background: var(--surface-muted);
+      color: var(--text-muted);
+      border: 1px solid var(--border-subtle);
+      box-shadow: none;
+      cursor: default;
+    }
+
+    .bell-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
     .sound-hint {
       text-align: center;
-      font-size: 11px;
-      color: var(--text-gray);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .sound-hint.active {
+      color: var(--green-text);
       font-weight: 600;
     }
 
     /* Footer */
     .footer {
       text-align: center;
-      font-size: 11px;
-      color: var(--text-gray);
+      font-size: 12px;
+      color: var(--text-muted);
       font-weight: 600;
-      margin-top: 4px;
+      margin-top: 2px;
     }
 
     .hidden {
       display: none !important;
     }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
   </style>
 </head>
 <body>
-  <!-- Preloaded Audio Elements for maximum browser compatibility -->
   <audio id="pager-audio" src="/chime.mp3" preload="auto" playsinline></audio>
 
-  <div class="container">
-    <!-- Demo / Simulation Switcher (visible in demo mode) -->
+  <main class="container">
+    <!-- Demo / Simulation Switcher (only visible in simulation mode) -->
     <div id="demo-bar" class="demo-bar hidden">
       <div class="demo-bar-title">
-        <span>🎨 Pratinjau Desain Figma (Pelanggan)</span>
-        <span style="font-size:10px; color:#1E60EC; font-weight:800;">Simulasi</span>
+        <span>Mode Simulasi Tiket</span>
+        <span class="demo-tag">Simulasi</span>
       </div>
       <div class="demo-actions">
-        <button class="demo-btn active" id="demo-prep" onclick="setDemoState('preparing')">⏳ Menyiapkan</button>
-        <button class="demo-btn" id="demo-ready" onclick="setDemoState('ready')">🔔 Siap Ambil</button>
-        <button class="demo-btn" id="demo-comp" onclick="setDemoState('completed')">✔️ Selesai</button>
+        <button type="button" class="demo-btn active" id="demo-prep" onclick="setDemoState('preparing')">Menyiapkan</button>
+        <button type="button" class="demo-btn" id="demo-ready" onclick="setDemoState('ready')">Sudah Jadi</button>
+        <button type="button" class="demo-btn" id="demo-comp" onclick="setDemoState('completed')">Selesai</button>
       </div>
     </div>
 
-    <!-- Connection Status -->
-    <div id="connection-status" class="connection-status">
-      🟢 Terhubung Real-Time
+    <!-- Connection Status (hidden when connected normally) -->
+    <div id="connection-status" class="connection-status hidden">
+      <span class="status-dot" aria-hidden="true"></span>
+      <span id="connection-text">Koneksi terputus. Mencoba menghubungkan kembali...</span>
     </div>
+
+    <!-- Honest Error Card (shown on 404 / invalid token) -->
+    <section id="error-card" class="error-card hidden" aria-live="polite">
+      <h1 class="error-title">Tiket Tidak Ditemukan</h1>
+      <p class="error-desc">
+        Nomor antrean ini tidak tersedia atau sudah selesai. Periksa kembali QR pada struk Anda atau tanyakan ke kasir.
+      </p>
+      <button type="button" class="retry-btn" onclick="window.location.reload()">Coba Muat Ulang</button>
+    </section>
 
     <!-- Main Ticket Card -->
-    <div class="ticket-card">
-      <!-- Queue Number Box -->
-      <div class="queue-number-box">
+    <section id="ticket-card" class="ticket-card" aria-label="Detail Tiket Antrean">
+      <div id="queue-number-box" class="queue-number-box">
         <div id="queue-number" class="queue-number">A001</div>
-        <div class="queue-subtitle">Is Your Number</div>
+        <div class="queue-subtitle">Nomor Antrean Anda</div>
       </div>
 
-      <!-- Status Bar -->
       <div id="status-bar" class="status-bar">
         Sedang Disiapkan
       </div>
 
-      <!-- Ready Banner -->
-      <div id="ready-banner" class="ready-banner hidden" onclick="triggerPagerAlert()">
-        🔔 PESANAN SIAP DIAMBIL! (KLIK)
-      </div>
-
-      <!-- Order Items -->
       <div id="order-items" class="order-items"></div>
 
-      <!-- Total -->
       <div class="total-section">
         <div class="total-row">
           <span class="total-label">Total Akhir</span>
           <span id="total-amount" class="total-amount">Rp 0</span>
         </div>
       </div>
-    </div>
 
-    <!-- Notification Button -->
-    <button id="btn-notification" class="notification-btn" onclick="handleSoundButtonClick()">
-      <span class="bell-icon" id="bell-icon">🔔</span>
-      <span id="btn-text">🔔 KLIK DI SINI: AKTIFKAN & TES SUARA PAGER</span>
-    </button>
-    <div id="sound-hint" class="sound-hint" style="color:#DC2626; font-weight:700;">⚠️ Klik tombol kuning di atas agar browser mengizinkan suara + pastikan HP tidak di-silent</div>
+      <button type="button" id="btn-notification" class="notification-btn" onclick="handleSoundButtonClick()">
+        <span class="bell-icon" id="bell-icon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+        </span>
+        <span id="btn-text">Hidupkan Notifikasi</span>
+      </button>
+      <div id="sound-hint" class="sound-hint">
+        Ketuk tombol di atas agar HP berbunyi saat pesanan siap.
+      </div>
+    </section>
 
     <!-- Footer -->
-    <div class="footer">
-      Kedai Kopi Aksiva &bull; Digital Pager System
-    </div>
-  </div>
+    <footer class="footer" id="store-footer">
+      Kedai Kopi Aksiva · Digital Pager
+    </footer>
+  </main>
 
   <script>
-    // URL parsing: support /t/:token or direct /pelanggan /ticket
-    const urlPath = window.location.pathname;
-    let token = '';
-    if (urlPath.includes('/t/')) {
-      token = urlPath.split('/t/')[1].replace(/\/$/, '');
-    }
+    const BELL_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>';
+    const VOLUME_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>';
+    const MUTE_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>';
+    const CHECK_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
 
     const DEMO_TICKET = {
       queueNumber: 'A001',
@@ -400,40 +564,81 @@
       tableNo: '04',
       status: 'preparing',
       callCount: 0,
-      totalAmount: 40000,
+      totalAmount: 33000,
       items: [
-        { name: 'Americano Ice', price: 18000, quantity: 1, notes: 'Less ice, Normal sugar' },
-        { name: 'Es Kopi Susu Gula Aren', price: 22000, quantity: 1, notes: 'Normal ice' }
+        { name: 'Kopi Susu Aksiva', price: 18000, quantity: 1, notes: 'Less sugar' },
+        { name: 'Americano Double', price: 15000, quantity: 1, notes: 'Less ice' }
       ]
     };
 
+    let token = '';
     let ticket = null;
     let lastCallCount = 0;
     let audioUnlocked = false;
     let audioCtx = null;
     let eventSource = null;
     let reminderTimer = null;
+    let pollTimer = null;
+    let storeOutletName = 'Kedai Kopi Aksiva';
+    let alertAcknowledged = false;
 
     // Elements
     const audioEl = document.getElementById('pager-audio');
     const demoBar = document.getElementById('demo-bar');
     const connectionStatus = document.getElementById('connection-status');
+    const connectionText = document.getElementById('connection-text');
+    const errorCard = document.getElementById('error-card');
+    const ticketCard = document.getElementById('ticket-card');
+    const queueNumberBox = document.getElementById('queue-number-box');
     const queueNumber = document.getElementById('queue-number');
     const statusBar = document.getElementById('status-bar');
-    const readyBanner = document.getElementById('ready-banner');
     const orderItems = document.getElementById('order-items');
     const totalAmount = document.getElementById('total-amount');
     const btnNotification = document.getElementById('btn-notification');
     const btnText = document.getElementById('btn-text');
     const bellIcon = document.getElementById('bell-icon');
     const soundHint = document.getElementById('sound-hint');
+    const storeFooter = document.getElementById('store-footer');
 
     function formatRupiah(amount) {
-      return 'Rp ' + (amount || 0).toLocaleString('id-ID');
+      return 'Rp ' + Number(amount || 0).toLocaleString('id-ID');
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function setConnectionBadge(text, stateClass = '') {
+      if (!text) {
+        connectionStatus.className = 'connection-status hidden';
+        return;
+      }
+      connectionText.textContent = text;
+      connectionStatus.className = stateClass ? `connection-status ${stateClass}` : 'connection-status';
+    }
+
+    async function loadOutletConfig() {
+      try {
+        const res = await fetch('/api/v1/config');
+        if (res.ok) {
+          const cfg = await res.json();
+          if (cfg && cfg.outletName) {
+            storeOutletName = cfg.outletName;
+            if (!ticket || !ticket.outletName) {
+              storeFooter.textContent = `${storeOutletName} · Digital Pager`;
+            }
+          }
+        }
+      } catch (_) {}
     }
 
     // ==========================================
-    // AUDIO ENGINE (Web Audio API + Audio File Fallback)
+    // AUDIO ENGINE (MP3 with Web Audio Fallback)
     // ==========================================
     function getAudioContext() {
       if (!audioCtx) {
@@ -448,14 +653,12 @@
       return audioCtx;
     }
 
-    // Synthesize rich dual-tone pager chime
     function synthesizePagerChime() {
       const ctx = getAudioContext();
       if (!ctx) return;
       try {
         const now = ctx.currentTime;
         function ringTone(freq, startOffset, duration, vol) {
-          // Fundamental sine wave
           const osc1 = ctx.createOscillator();
           const gain1 = ctx.createGain();
           osc1.type = 'sine';
@@ -467,12 +670,11 @@
           osc1.start(now + startOffset);
           osc1.stop(now + startOffset + duration);
 
-          // Harmonic triangle overtone (bright bell ring)
           const osc2 = ctx.createOscillator();
           const gain2 = ctx.createGain();
           osc2.type = 'triangle';
           osc2.frequency.setValueAtTime(freq * 2, now + startOffset);
-          gain2.gain.setValueAtTime(vol * 0.3, now + startOffset);
+          gain2.gain.setValueAtTime(vol * 0.25, now + startOffset);
           gain2.gain.exponentialRampToValueAtTime(0.001, now + startOffset + (duration * 0.7));
           osc2.connect(gain2);
           gain2.connect(ctx.destination);
@@ -480,11 +682,8 @@
           osc2.stop(now + startOffset + duration);
         }
 
-        // Phrase 1: Ding (880Hz A5) -> Dong (1174Hz D6)
         ringTone(880, 0.00, 0.35, 0.85);
         ringTone(1174.66, 0.18, 0.45, 0.95);
-
-        // Phrase 2: Ding -> Dong (repeat after 0.6s)
         ringTone(880, 0.65, 0.35, 0.85);
         ringTone(1174.66, 0.83, 0.55, 0.95);
       } catch (err) {
@@ -492,45 +691,99 @@
       }
     }
 
-    // Play chime via Audio element or Web Audio synthesizer
     function playPagerChime() {
-      let played = false;
-
-      // 1. Try HTML5 Audio element (/chime.wav)
       if (audioEl) {
         try {
           audioEl.currentTime = 0;
           const promise = audioEl.play();
           if (promise !== undefined) {
-            promise.then(() => {
-              played = true;
-            }).catch(e => {
-              console.warn('Audio tag play blocked/failed, using synthesizer:', e);
+            promise.catch(() => {
               synthesizePagerChime();
             });
           }
-        } catch(e) {
+        } catch (_) {
           synthesizePagerChime();
         }
+      } else {
+        synthesizePagerChime();
       }
 
-      // 2. Also run synthesizer for maximum presence & volume
-      synthesizePagerChime();
-
-      // 3. Vibration
       if ('vibrate' in navigator) {
         try {
           navigator.vibrate([300, 150, 300, 150, 500]);
-        } catch(e) {}
+        } catch (_) {}
       }
     }
 
-    // Unlock audio on ANY user touch/click on page
+    function stopPagerAlert() {
+      if (reminderTimer) {
+        clearInterval(reminderTimer);
+        reminderTimer = null;
+      }
+      if (audioEl) {
+        try {
+          audioEl.pause();
+          audioEl.currentTime = 0;
+        } catch (_) {}
+      }
+      if ('vibrate' in navigator) {
+        try {
+          navigator.vibrate(0);
+        } catch (_) {}
+      }
+    }
+
+    function syncActionButton() {
+      const status = ticket ? ticket.status : 'preparing';
+
+      if (status === 'completed') {
+        btnNotification.classList.add('hidden');
+        soundHint.classList.add('hidden');
+        return;
+      }
+
+      btnNotification.classList.remove('hidden');
+      soundHint.classList.remove('hidden');
+
+      if (status === 'ready') {
+        if (!alertAcknowledged) {
+          btnNotification.className = 'notification-btn ack-btn';
+          btnNotification.disabled = false;
+          bellIcon.innerHTML = MUTE_SVG;
+          btnText.textContent = 'OTW Matikan Bel';
+          soundHint.className = 'sound-hint';
+          soundHint.textContent = 'Ketuk tombol di atas jika Anda sudah menuju kasir untuk mematikan bel.';
+        } else {
+          btnNotification.className = 'notification-btn ack-done';
+          btnNotification.disabled = true;
+          bellIcon.innerHTML = CHECK_SVG;
+          btnText.textContent = 'Bel Dimatikan · Menuju Kasir';
+          soundHint.className = 'sound-hint active';
+          soundHint.textContent = 'Tunjukkan nomor antrean di atas saat mengambil pesanan di kasir.';
+        }
+        return;
+      }
+
+      btnNotification.disabled = false;
+      if (audioUnlocked) {
+        btnNotification.className = 'notification-btn active';
+        bellIcon.innerHTML = VOLUME_SVG;
+        btnText.textContent = 'Suara Aktif · Tes Bel';
+        soundHint.className = 'sound-hint active';
+        soundHint.textContent = 'Suara aktif. Ketuk tombol di atas untuk tes bel.';
+      } else {
+        btnNotification.className = 'notification-btn';
+        bellIcon.innerHTML = BELL_SVG;
+        btnText.textContent = 'Hidupkan Notifikasi';
+        soundHint.className = 'sound-hint';
+        soundHint.textContent = 'Ketuk tombol di atas agar HP berbunyi saat pesanan siap.';
+      }
+    }
+
     function unlockAudio() {
       if (audioUnlocked) return;
       audioUnlocked = true;
 
-      // Warm up Web Audio
       const ctx = getAudioContext();
       if (ctx) {
         try {
@@ -539,10 +792,9 @@
           source.buffer = buffer;
           source.connect(ctx.destination);
           source.start(0);
-        } catch(e) {}
+        } catch (_) {}
       }
 
-      // Warm up HTML5 Audio
       if (audioEl) {
         audioEl.play().then(() => {
           audioEl.pause();
@@ -550,26 +802,20 @@
         }).catch(() => {});
       }
 
-      // Update button UI
-      btnNotification.classList.add('active');
-      btnText.textContent = '🔊 SUARA AKTIF • KLIK UNTUK TES';
-      bellIcon.textContent = '🔊';
-      soundHint.textContent = '✅ Notifikasi suara sudah aktif. Klik tombol untuk tes dengar bunyi pager.';
+      syncActionButton();
     }
 
-    // Button handler: unlock & play sound immediately for testing
     window.handleSoundButtonClick = function() {
+      if (ticket && ticket.status === 'ready' && !alertAcknowledged) {
+        alertAcknowledged = true;
+        stopPagerAlert();
+        renderTicket(ticket);
+        return;
+      }
       unlockAudio();
       playPagerChime();
     };
 
-    // Ready banner click handler
-    window.triggerPagerAlert = function() {
-      unlockAudio();
-      playPagerChime();
-    };
-
-    // Auto unlock on first user gesture anywhere on screen
     ['click', 'touchstart', 'pointerdown', 'keydown'].forEach(evt => {
       document.addEventListener(evt, () => {
         unlockAudio();
@@ -581,44 +827,56 @@
     // ==========================================
     function renderTicket(data) {
       ticket = data;
-      queueNumber.textContent = ticket.queueNumber || 'A001';
-      statusBar.classList.remove('ready', 'completed');
+      errorCard.classList.add('hidden');
+      ticketCard.classList.remove('hidden');
+      btnNotification.classList.remove('hidden');
+      soundHint.classList.remove('hidden');
 
-      // Clear reminder if status is not ready
-      if (ticket.status !== 'ready' && reminderTimer) {
-        clearInterval(reminderTimer);
-        reminderTimer = null;
+      queueNumber.textContent = ticket.queueNumber || 'A001';
+      queueNumberBox.classList.remove('preparing', 'ready', 'completed', 'steady');
+      statusBar.classList.remove('preparing', 'ready', 'completed', 'steady');
+
+      if (ticket.status !== 'ready') {
+        alertAcknowledged = false;
+        if (reminderTimer) {
+          clearInterval(reminderTimer);
+          reminderTimer = null;
+        }
       }
 
       if (ticket.status === 'preparing') {
-        statusBar.textContent = ticket.orderType === 'dine_in'
-          ? `Dine In - Meja Nomor ${ticket.tableNo || '-'}`
-          : 'Takeaway - Sedang Disiapkan';
-        readyBanner.classList.add('hidden');
+        const orderPrefix = ticket.orderType === 'dine_in'
+          ? (ticket.tableNo ? `Dine In (Meja ${ticket.tableNo})` : 'Dine In')
+          : 'Takeaway';
+        queueNumberBox.classList.add('preparing');
+        statusBar.classList.add('preparing');
+        statusBar.textContent = `${orderPrefix} · Sedang Disiapkan`;
       } else if (ticket.status === 'ready') {
+        queueNumberBox.classList.add('ready');
         statusBar.classList.add('ready');
-        statusBar.textContent = '✅ SIAP DI PICK-UP BAR';
-        readyBanner.classList.remove('hidden');
+        if (alertAcknowledged) {
+          queueNumberBox.classList.add('steady');
+          statusBar.classList.add('steady');
+        }
+        statusBar.textContent = 'Pesanan Sudah Jadi — Silakan Ambil di Kasir';
 
-        // Play chime whenever called or entering ready state
-        playPagerChime();
-
-        // Start repeating reminder every 15s if customer hasn't taken it
-        if (!reminderTimer) {
+        if (!alertAcknowledged && !reminderTimer) {
           reminderTimer = setInterval(() => {
-            if (ticket && ticket.status === 'ready') {
+            if (ticket && ticket.status === 'ready' && !alertAcknowledged) {
               playPagerChime();
             }
           }, 15000);
         }
       } else if (ticket.status === 'completed') {
+        queueNumberBox.classList.add('completed');
         statusBar.classList.add('completed');
-        statusBar.textContent = '✔️ Sudah Diambil - Terima Kasih!';
-        readyBanner.classList.add('hidden');
+        statusBar.textContent = 'Pesanan Selesai · Terima Kasih';
       }
 
+      syncActionButton();
+
       document.title = ticket.status === 'ready'
-        ? `🔔 PESANAN SIAP! (${ticket.queueNumber})`
+        ? `PESANAN SIAP - ${ticket.queueNumber}`
         : `${ticket.queueNumber || 'Tiket'} - Digital Pager`;
 
       const items = ticket.items || [];
@@ -626,28 +884,48 @@
         <div class="order-item">
           <div class="item-header">
             <div>
-              <div class="item-name">${item.name}</div>
-              <div class="item-unit">${formatRupiah(item.price || item.unitPrice)} / ${item.quantity > 1 ? item.quantity + ' pcs' : 'pcs'}</div>
+              <div class="item-name">${escapeHtml(item.name || item.productName || 'Menu')}</div>
+              <div class="item-unit">${formatRupiah(item.price || item.unitPrice)} × ${Number(item.quantity || 1)}</div>
             </div>
-            <div class="item-price">${formatRupiah((item.price || item.unitPrice) * item.quantity)}</div>
+            <div class="item-price">${formatRupiah((item.price || item.unitPrice || 0) * (item.quantity || 1))}</div>
           </div>
           ${item.notes ? `
             <div class="item-notes">
-              ${item.notes.split(',').map(n => `<span class="note-tag">${n.trim()}</span>`).join('')}
+              ${item.notes.split(',').map(n => `<span class="note-tag">${escapeHtml(n.trim())}</span>`).join('')}
             </div>
           ` : ''}
         </div>
       `).join('');
 
       totalAmount.textContent = formatRupiah(ticket.totalAmount || 0);
+      storeFooter.textContent = `${ticket.outletName || storeOutletName} · Digital Pager`;
+    }
+
+    function showNotFoundError() {
+      if (eventSource) {
+        try { eventSource.close(); } catch (_) {}
+      }
+      if (pollTimer) clearInterval(pollTimer);
+      if (reminderTimer) clearInterval(reminderTimer);
+
+      demoBar.classList.add('hidden');
+      ticketCard.classList.add('hidden');
+      btnNotification.classList.add('hidden');
+      soundHint.classList.add('hidden');
+      errorCard.classList.remove('hidden');
+      setConnectionBadge('Tiket tidak tersedia', 'offline');
+      document.title = 'Tiket Tidak Ditemukan - Digital Pager';
     }
 
     // ==========================================
     // DEMO / SIMULATION SWITCHER
     // ==========================================
     window.setDemoState = function(state) {
-      // User gesture: unlock audio immediately
       unlockAudio();
+      alertAcknowledged = false;
+      if (state !== 'ready') {
+        stopPagerAlert();
+      }
 
       document.querySelectorAll('.demo-btn').forEach(b => b.classList.remove('active'));
       if (state === 'preparing') {
@@ -662,37 +940,39 @@
         DEMO_TICKET.status = 'completed';
       }
       renderTicket(DEMO_TICKET);
+      if (state === 'ready') {
+        playPagerChime();
+      }
     };
 
-    function startDemoMode(notice) {
+    function startDemoMode() {
       demoBar.classList.remove('hidden');
-      connectionStatus.textContent = notice || '🎨 Mode Pratinjau Desain Figma (Interaktif)';
-      connectionStatus.className = 'connection-status demo';
+      setConnectionBadge(null);
       renderTicket(DEMO_TICKET);
     }
 
     // ==========================================
     // REALTIME SSE CONNECTION & POLLING BACKUP
     // ==========================================
-    let pollTimer = null;
-
     function handleTicketData(newTicket) {
       if (!newTicket) return;
       const prevStatus = ticket ? ticket.status : null;
       const prevCallCount = lastCallCount || 0;
       const newCallCount = newTicket.callCount || 0;
 
-      // Detect if cashier called the order
       const isCallTriggered = (
         (newTicket.status === 'ready' && prevStatus !== 'ready') ||
         (newTicket.status === 'ready' && newCallCount > prevCallCount)
       );
 
+      if (isCallTriggered) {
+        alertAcknowledged = false;
+      }
+
       lastCallCount = newCallCount;
       renderTicket(newTicket);
 
       if (isCallTriggered) {
-        console.log('🔔 Staff called ticket! Triggering chime & alerts...');
         playPagerChime();
       }
     }
@@ -702,56 +982,50 @@
       pollTimer = setInterval(async () => {
         if (!token) return;
         try {
-          const res = await fetch(`/api/v1/tickets/${token}`);
+          const res = await fetch(`/api/v1/tickets/${encodeURIComponent(token)}`);
           if (res.ok) {
             const data = await res.json();
             if (data && data.ticket) {
               handleTicketData(data.ticket);
             }
           }
-        } catch(e) {
-          // ignore network glitch
-        }
+        } catch (_) {}
       }, 2500);
     }
 
     function connectSSE() {
       if (!token) return;
       if (eventSource) {
-        try { eventSource.close(); } catch(e) {}
+        try { eventSource.close(); } catch (_) {}
       }
 
       try {
-        eventSource = new EventSource(`/api/v1/tickets/${token}/stream`);
+        eventSource = new EventSource(`/api/v1/tickets/${encodeURIComponent(token)}/stream`);
 
         const handleIncoming = (e) => {
           try {
             const data = JSON.parse(e.data);
             handleTicketData(data);
-            connectionStatus.textContent = '🟢 Terhubung Real-Time (Live)';
-            connectionStatus.className = 'connection-status';
-          } catch(err) {
+            setConnectionBadge(null);
+          } catch (err) {
             console.error('SSE JSON error:', err);
           }
         };
 
-        // Support both underscore and colon SSE event formats
         eventSource.addEventListener('ticket_update', handleIncoming);
         eventSource.addEventListener('ticket:update', handleIncoming);
         eventSource.addEventListener('ticket_sync', handleIncoming);
         eventSource.onmessage = handleIncoming;
 
         eventSource.onopen = () => {
-          connectionStatus.textContent = '🟢 Terhubung Real-Time (Live)';
-          connectionStatus.className = 'connection-status';
+          setConnectionBadge(null);
         };
 
         eventSource.onerror = () => {
-          connectionStatus.textContent = '🟡 Mode Backup Polling Aktif';
-          connectionStatus.className = 'connection-status';
+          setConnectionBadge('Koneksi terputus. Mencoba menghubungkan kembali...', 'reconnecting');
         };
-      } catch(err) {
-        console.warn('SSE not supported or blocked, relying on polling:', err);
+      } catch (_) {
+        setConnectionBadge('Koneksi terputus. Mencoba menghubungkan kembali...', 'reconnecting');
       }
 
       startPolling();
@@ -759,32 +1033,32 @@
 
     function loadLiveTicket(tkn) {
       demoBar.classList.add('hidden');
-      fetch(`/api/v1/tickets/${tkn}`)
+      fetch(`/api/v1/tickets/${encodeURIComponent(tkn)}`)
         .then(res => {
-          if (!res.ok) throw new Error('Not found');
+          if (!res.ok) throw new Error('Tiket tidak ditemukan');
           return res.json();
         })
         .then(data => {
           if (data && data.ticket) {
             token = tkn;
             lastCallCount = data.ticket.callCount || 0;
+            setConnectionBadge(null);
             renderTicket(data.ticket);
             connectSSE();
           } else {
-            startDemoMode('⚠️ Tiket Selesai / Kadaluarsa • Menampilkan Pratinjau');
+            showNotFoundError();
           }
         })
-        .catch(err => {
-          console.warn('Live ticket not found, switching to demo mode:', err);
-          startDemoMode('⚠️ Tiket Tidak Ditemukan • Menampilkan Pratinjau Figma');
+        .catch(() => {
+          showNotFoundError();
         });
     }
 
-    // Re-check state when mobile screen unlocks or browser tab regains focus
+    // Re-sync when tab returns to foreground
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible' && token) {
-        fetch(`/api/v1/tickets/${token}`)
-          .then(r => r.json())
+        fetch(`/api/v1/tickets/${encodeURIComponent(token)}`)
+          .then(r => (r.ok ? r.json() : null))
           .then(d => { if (d && d.ticket) handleTicketData(d.ticket); })
           .catch(() => {});
         if (!eventSource || eventSource.readyState === EventSource.CLOSED) {
@@ -793,13 +1067,18 @@
       }
     });
 
-    // Auto-detect token from URL or find latest active order
     async function initPage() {
-      // 1. Check if token in URL
+      loadOutletConfig();
+
       const path = window.location.pathname;
       const params = new URLSearchParams(window.location.search);
-      let foundToken = params.get('token') || params.get('t');
 
+      if (params.get('demo') === '1') {
+        startDemoMode();
+        return;
+      }
+
+      let foundToken = params.get('token') || params.get('t');
       if (!foundToken && path.includes('/t/')) {
         foundToken = path.split('/t/')[1].split('/')[0].split('?')[0].trim();
       }
@@ -810,27 +1089,22 @@
         return;
       }
 
-      // 2. If no token in URL, check if there is an active order in store
+      // Preview route (/pelanggan, /ticket): connect to newest active ticket if available
       try {
         const res = await fetch('/api/v1/queue/active');
         if (res.ok) {
           const data = await res.json();
-          if (data && data.activeTickets && data.activeTickets.length > 0) {
-            // Pick newest active ticket
-            const newest = data.activeTickets[data.activeTickets.length - 1];
+          if (data && Array.isArray(data.activeTickets) && data.activeTickets.length > 0) {
+            const newest = data.activeTickets[0];
             token = newest.token;
-            console.log('Auto-connected to latest active ticket:', token, newest.queueNumber);
-            window.history.replaceState({}, '', `/t/${token}`);
+            window.history.replaceState({}, '', `/t/${encodeURIComponent(token)}`);
             loadLiveTicket(token);
             return;
           }
         }
-      } catch(e) {
-        console.warn('Auto-find active ticket failed:', e);
-      }
+      } catch (_) {}
 
-      // 3. Fallback to interactive demo mode
-      startDemoMode('🎨 Mode Pratinjau Desain Figma (Interaktif)');
+      startDemoMode();
     }
 
     initPage();
@@ -838,6 +1112,7 @@
     window.addEventListener('beforeunload', () => {
       if (eventSource) eventSource.close();
       if (reminderTimer) clearInterval(reminderTimer);
+      if (pollTimer) clearInterval(pollTimer);
     });
   </script>
 </body>
