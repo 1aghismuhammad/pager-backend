@@ -462,6 +462,11 @@
       font-weight: 600;
     }
 
+    .sound-hint.blocked {
+      color: var(--red);
+      font-weight: 700;
+    }
+
     /* Footer */
     .footer {
       text-align: center;
@@ -571,13 +576,23 @@
       ]
     };
 
+    const ALERT_GAP_MS = 800;
+    const SYNTH_CHIME_DURATION_MS = 1400;
+    const AUDIO_ENDED_FALLBACK_MS = 2500;
+
     let token = '';
     let ticket = null;
     let lastCallCount = 0;
     let audioUnlocked = false;
     let audioCtx = null;
     let eventSource = null;
-    let reminderTimer = null;
+    let alertLoopTimer = null;
+    let alertFallbackTimer = null;
+    let isAlertLoopActive = false;
+    let audioBlocked = false;
+    let activeOscillators = [];
+    let activeAlertGen = 0;
+    let currentAudioEndedHandler = null;
     let pollTimer = null;
     let storeOutletName = 'Kedai Kopi Aksiva';
     let alertAcknowledged = false;
@@ -648,14 +663,26 @@
         }
       }
       if (audioCtx && audioCtx.state === 'suspended') {
-        audioCtx.resume();
+        audioCtx.resume().catch(() => {});
       }
       return audioCtx;
     }
 
+    function stopWebAudioOscillators() {
+      for (const osc of activeOscillators) {
+        try {
+          osc.stop();
+        } catch (_) {}
+        try {
+          osc.disconnect();
+        } catch (_) {}
+      }
+      activeOscillators = [];
+    }
+
     function synthesizePagerChime() {
       const ctx = getAudioContext();
-      if (!ctx) return;
+      if (!ctx || ctx.state !== 'running') return false;
       try {
         const now = ctx.currentTime;
         function ringTone(freq, startOffset, duration, vol) {
@@ -667,6 +694,10 @@
           gain1.gain.exponentialRampToValueAtTime(0.001, now + startOffset + duration);
           osc1.connect(gain1);
           gain1.connect(ctx.destination);
+          activeOscillators.push(osc1);
+          osc1.onended = () => {
+            activeOscillators = activeOscillators.filter(o => o !== osc1);
+          };
           osc1.start(now + startOffset);
           osc1.stop(now + startOffset + duration);
 
@@ -678,6 +709,10 @@
           gain2.gain.exponentialRampToValueAtTime(0.001, now + startOffset + (duration * 0.7));
           osc2.connect(gain2);
           gain2.connect(ctx.destination);
+          activeOscillators.push(osc2);
+          osc2.onended = () => {
+            activeOscillators = activeOscillators.filter(o => o !== osc2);
+          };
           osc2.start(now + startOffset);
           osc2.stop(now + startOffset + duration);
         }
@@ -686,12 +721,35 @@
         ringTone(1174.66, 0.18, 0.45, 0.95);
         ringTone(880, 0.65, 0.35, 0.85);
         ringTone(1174.66, 0.83, 0.55, 0.95);
+        return true;
       } catch (err) {
         console.warn('Web Audio synthesis error:', err);
+        return false;
       }
     }
 
-    function playPagerChime() {
+    function canVibrate() {
+      if (!('vibrate' in navigator)) return false;
+      if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return false;
+      return true;
+    }
+
+    function triggerVibration() {
+      if (!canVibrate()) return;
+      try {
+        navigator.vibrate([300, 150, 300, 150, 500]);
+      } catch (_) {}
+    }
+
+    function cleanupAudioEndedListener() {
+      if (audioEl && currentAudioEndedHandler) {
+        audioEl.removeEventListener('ended', currentAudioEndedHandler);
+      }
+      currentAudioEndedHandler = null;
+    }
+
+    function playSingleChime() {
+      stopWebAudioOscillators();
       if (audioEl) {
         try {
           audioEl.currentTime = 0;
@@ -707,26 +765,140 @@
       } else {
         synthesizePagerChime();
       }
+      triggerVibration();
+    }
 
-      if ('vibrate' in navigator) {
+    function runAlertCycle(gen) {
+      if (gen !== activeAlertGen || !isAlertLoopActive) return;
+
+      if (alertLoopTimer) {
+        clearTimeout(alertLoopTimer);
+        alertLoopTimer = null;
+      }
+      if (alertFallbackTimer) {
+        clearTimeout(alertFallbackTimer);
+        alertFallbackTimer = null;
+      }
+      cleanupAudioEndedListener();
+      triggerVibration();
+
+      function scheduleNext(delayMs) {
+        if (gen !== activeAlertGen || !isAlertLoopActive) return;
+        if (alertLoopTimer) clearTimeout(alertLoopTimer);
+        alertLoopTimer = setTimeout(() => {
+          alertLoopTimer = null;
+          runAlertCycle(gen);
+        }, delayMs);
+      }
+
+      if (audioEl) {
+        const onEnded = () => {
+          cleanupAudioEndedListener();
+          if (alertFallbackTimer) {
+            clearTimeout(alertFallbackTimer);
+            alertFallbackTimer = null;
+          }
+          scheduleNext(ALERT_GAP_MS);
+        };
+        currentAudioEndedHandler = onEnded;
+        audioEl.addEventListener('ended', onEnded, { once: true });
+
         try {
-          navigator.vibrate([300, 150, 300, 150, 500]);
-        } catch (_) {}
+          audioEl.currentTime = 0;
+          const playPromise = audioEl.play();
+          if (playPromise && typeof playPromise.then === 'function') {
+            playPromise.then(() => {
+              if (gen !== activeAlertGen || !isAlertLoopActive) {
+                try {
+                  audioEl.pause();
+                  audioEl.currentTime = 0;
+                } catch (_) {}
+                cleanupAudioEndedListener();
+                return;
+              }
+              if (audioBlocked || !audioUnlocked) {
+                audioBlocked = false;
+                audioUnlocked = true;
+                syncActionButton();
+              }
+              alertFallbackTimer = setTimeout(() => {
+                alertFallbackTimer = null;
+                cleanupAudioEndedListener();
+                scheduleNext(ALERT_GAP_MS);
+              }, AUDIO_ENDED_FALLBACK_MS);
+            }).catch((err) => {
+              cleanupAudioEndedListener();
+              if (gen !== activeAlertGen || !isAlertLoopActive) return;
+
+              if (err && err.name === 'NotAllowedError') {
+                if (audioCtx && audioCtx.state === 'running') {
+                  synthesizePagerChime();
+                  audioBlocked = false;
+                } else {
+                  audioBlocked = true;
+                  syncActionButton();
+                }
+                scheduleNext(SYNTH_CHIME_DURATION_MS + ALERT_GAP_MS);
+                return;
+              }
+
+              const played = synthesizePagerChime();
+              audioBlocked = !played;
+              syncActionButton();
+              scheduleNext(SYNTH_CHIME_DURATION_MS + ALERT_GAP_MS);
+            });
+          } else {
+            alertFallbackTimer = setTimeout(() => {
+              alertFallbackTimer = null;
+              cleanupAudioEndedListener();
+              scheduleNext(ALERT_GAP_MS);
+            }, AUDIO_ENDED_FALLBACK_MS);
+          }
+        } catch (_) {
+          cleanupAudioEndedListener();
+          const played = synthesizePagerChime();
+          audioBlocked = !played;
+          syncActionButton();
+          scheduleNext(SYNTH_CHIME_DURATION_MS + ALERT_GAP_MS);
+        }
+      } else {
+        const played = synthesizePagerChime();
+        audioBlocked = !played;
+        syncActionButton();
+        scheduleNext(SYNTH_CHIME_DURATION_MS + ALERT_GAP_MS);
       }
     }
 
+    function startPagerAlertLoop({ forceRestart = false } = {}) {
+      if (isAlertLoopActive && !forceRestart) return;
+      stopPagerAlert();
+      isAlertLoopActive = true;
+      const gen = ++activeAlertGen;
+      runAlertCycle(gen);
+    }
+
     function stopPagerAlert() {
-      if (reminderTimer) {
-        clearInterval(reminderTimer);
-        reminderTimer = null;
+      const wasActive = isAlertLoopActive;
+      activeAlertGen += 1;
+      isAlertLoopActive = false;
+      audioBlocked = false;
+      if (alertLoopTimer) {
+        clearTimeout(alertLoopTimer);
+        alertLoopTimer = null;
       }
+      if (alertFallbackTimer) {
+        clearTimeout(alertFallbackTimer);
+        alertFallbackTimer = null;
+      }
+      cleanupAudioEndedListener();
       if (audioEl) {
         try {
           audioEl.pause();
           audioEl.currentTime = 0;
         } catch (_) {}
       }
-      if ('vibrate' in navigator) {
+      stopWebAudioOscillators();
+      if (wasActive && canVibrate()) {
         try {
           navigator.vibrate(0);
         } catch (_) {}
@@ -751,8 +923,13 @@
           btnNotification.disabled = false;
           bellIcon.innerHTML = MUTE_SVG;
           btnText.textContent = 'OTW Matikan Bel';
-          soundHint.className = 'sound-hint';
-          soundHint.textContent = 'Ketuk tombol di atas jika Anda sudah menuju kasir untuk mematikan bel.';
+          if (audioBlocked) {
+            soundHint.className = 'sound-hint blocked';
+            soundHint.textContent = 'Suara diblokir browser. Ketuk layar di mana saja untuk bunyikan bel, atau tekan tombol di atas jika sudah menuju kasir.';
+          } else {
+            soundHint.className = 'sound-hint';
+            soundHint.textContent = 'Bel berbunyi terus sampai Anda menekan tombol di atas atau pesanan diserahkan.';
+          }
         } else {
           btnNotification.className = 'notification-btn ack-done';
           btnNotification.disabled = true;
@@ -780,10 +957,7 @@
       }
     }
 
-    function unlockAudio() {
-      if (audioUnlocked) return;
-      audioUnlocked = true;
-
+    function unlockAudio({ primeAudioEl = true } = {}) {
       const ctx = getAudioContext();
       if (ctx) {
         try {
@@ -795,14 +969,19 @@
         } catch (_) {}
       }
 
-      if (audioEl) {
+      if (primeAudioEl && audioEl && !isAlertLoopActive && !audioUnlocked) {
         audioEl.play().then(() => {
-          audioEl.pause();
-          audioEl.currentTime = 0;
+          if (!isAlertLoopActive) {
+            audioEl.pause();
+            audioEl.currentTime = 0;
+          }
         }).catch(() => {});
       }
 
-      syncActionButton();
+      if (!audioUnlocked) {
+        audioUnlocked = true;
+        syncActionButton();
+      }
     }
 
     window.handleSoundButtonClick = function() {
@@ -812,14 +991,29 @@
         renderTicket(ticket);
         return;
       }
-      unlockAudio();
-      playPagerChime();
+      unlockAudio({ primeAudioEl: false });
+      playSingleChime();
     };
 
+    function handleUserGesture(e) {
+      const target = e && e.target && typeof e.target.closest === 'function' ? e.target : null;
+      if (target && (target.closest('#btn-notification') || target.closest('.demo-btn'))) {
+        return;
+      }
+      if (isAlertLoopActive && audioBlocked && ticket && ticket.status === 'ready' && !alertAcknowledged) {
+        unlockAudio({ primeAudioEl: false });
+        audioBlocked = false;
+        syncActionButton();
+        startPagerAlertLoop({ forceRestart: true });
+        return;
+      }
+      if (!audioUnlocked) {
+        unlockAudio({ primeAudioEl: true });
+      }
+    }
+
     ['click', 'touchstart', 'pointerdown', 'keydown'].forEach(evt => {
-      document.addEventListener(evt, () => {
-        unlockAudio();
-      }, { once: true, passive: true });
+      document.addEventListener(evt, handleUserGesture, { passive: true });
     });
 
     // ==========================================
@@ -838,10 +1032,7 @@
 
       if (ticket.status !== 'ready') {
         alertAcknowledged = false;
-        if (reminderTimer) {
-          clearInterval(reminderTimer);
-          reminderTimer = null;
-        }
+        stopPagerAlert();
       }
 
       if (ticket.status === 'preparing') {
@@ -860,12 +1051,10 @@
         }
         statusBar.textContent = 'Pesanan Sudah Jadi — Silakan Ambil di Kasir';
 
-        if (!alertAcknowledged && !reminderTimer) {
-          reminderTimer = setInterval(() => {
-            if (ticket && ticket.status === 'ready' && !alertAcknowledged) {
-              playPagerChime();
-            }
-          }, 15000);
+        if (!alertAcknowledged) {
+          startPagerAlertLoop();
+        } else {
+          stopPagerAlert();
         }
       } else if (ticket.status === 'completed') {
         queueNumberBox.classList.add('completed');
@@ -906,7 +1095,7 @@
         try { eventSource.close(); } catch (_) {}
       }
       if (pollTimer) clearInterval(pollTimer);
-      if (reminderTimer) clearInterval(reminderTimer);
+      stopPagerAlert();
 
       demoBar.classList.add('hidden');
       ticketCard.classList.add('hidden');
@@ -921,11 +1110,9 @@
     // DEMO / SIMULATION SWITCHER
     // ==========================================
     window.setDemoState = function(state) {
-      unlockAudio();
+      unlockAudio({ primeAudioEl: false });
       alertAcknowledged = false;
-      if (state !== 'ready') {
-        stopPagerAlert();
-      }
+      stopPagerAlert();
 
       document.querySelectorAll('.demo-btn').forEach(b => b.classList.remove('active'));
       if (state === 'preparing') {
@@ -940,9 +1127,6 @@
         DEMO_TICKET.status = 'completed';
       }
       renderTicket(DEMO_TICKET);
-      if (state === 'ready') {
-        playPagerChime();
-      }
     };
 
     function startDemoMode() {
@@ -967,14 +1151,11 @@
 
       if (isCallTriggered) {
         alertAcknowledged = false;
+        stopPagerAlert();
       }
 
       lastCallCount = newCallCount;
       renderTicket(newTicket);
-
-      if (isCallTriggered) {
-        playPagerChime();
-      }
     }
 
     function startPolling() {
@@ -1111,7 +1292,7 @@
 
     window.addEventListener('beforeunload', () => {
       if (eventSource) eventSource.close();
-      if (reminderTimer) clearInterval(reminderTimer);
+      stopPagerAlert();
       if (pollTimer) clearInterval(pollTimer);
     });
   </script>
